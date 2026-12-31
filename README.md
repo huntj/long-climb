@@ -1,1 +1,26 @@
-# long-climb
+# The long climb
+
+A habit tracker that runs in your browser. No account, no server code, no tracking.
+Your log is stored only on the device you use it on. These files hold none of it.
+
+Live at https://longclimb.jedhunt.co.uk (GitHub Pages, `main` branch).
+
+## Put it on your iPhone
+
+1. Open the address in Safari.
+2. Tap Share, then Add to Home Screen.
+3. Always open it from that icon. The icon and the Safari tab keep separate logs.
+
+## Look after your log
+
+Use Settings, Copy backup now and then and paste it into Notes. Restore puts it back
+on a new phone or browser. Deleting the Home Screen icon can delete the log.
+
+## Updating from an earlier copy
+
+Replace the old `index.html` in your repository with the new one. Quests on your phone stay.
+
+## Change things
+
+Everything is in `index.html`: colours are at the top of the style block, and the
+exercise library is the `LIB` list, the weekly plan is the `PLAN` list. For a new year, change `YEAR`.
