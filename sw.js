@@ -4,7 +4,9 @@ self.addEventListener("install", e => { e.waitUntil(caches.open(C).then(c => c.a
 self.addEventListener("activate", e => e.waitUntil(self.clients.claim()));
 self.addEventListener("fetch", e => {
   if (e.request.method !== "GET") return;
-  e.respondWith(fetch(e.request).then(r => {
+  // the page itself is always checked for a newer version
+  const req = e.request.mode === "navigate" ? fetch(e.request.url, { cache: "no-cache" }) : fetch(e.request);
+  e.respondWith(req.then(r => {
     if (r.ok) { const copy = r.clone(); caches.open(C).then(c => c.put(e.request, copy)); }
     return r;
   }).catch(() => caches.match(e.request, { ignoreSearch: true }).then(r => r || caches.match("./"))));

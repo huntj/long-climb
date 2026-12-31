@@ -13,7 +13,7 @@ Live at https://longclimb.jedhunt.co.uk (GitHub Pages, `main` branch).
 
 ## Look after your log
 
-Use Settings, Copy backup now and then and paste it into Notes. Restore puts it back
+Use Settings, Save backup file now and then, or Copy backup and paste it into Notes. Restore puts it back
 on a new phone or browser. Deleting the Home Screen icon can delete the log.
 
 ## Updating from an earlier copy
