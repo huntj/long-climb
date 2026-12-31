@@ -185,6 +185,10 @@ details{border-top:1px solid var(--line);border-bottom:1px solid var(--line)}sum
 .sv .tk{width:44px;height:44px;min-height:44px;padding:0;margin-left:auto}.sv .tk svg{width:20px;opacity:.45}.sv .tk[hidden]{display:none}.swb{width:100%;margin-top:10px}
 .lvl{position:relative}.lvl>.row{margin-top:16px}.gear.pg{position:absolute;right:16px;top:calc(10px + env(safe-area-inset-top,0px));width:44px;height:44px;padding:0;display:grid;place-items:center;background:#25060322;border-color:#25060355;color:var(--on)}.gear.pg svg{width:22px}
 .stp input::placeholder{color:var(--dim);opacity:.7;font-size:20px;font-weight:600}
+.prac{position:sticky;top:0;z-index:5;display:flex;justify-content:space-between;align-items:center;gap:12px;background:var(--moon);color:#1d2a22;padding:calc(6px + env(safe-area-inset-top,0px)) 8px 6px 16px}.prac button{background:#1d2a22;color:var(--moon);border:0;min-height:40px;padding:6px 16px}
+.ring{position:relative;display:grid;place-items:center;flex:none}.ring svg{position:absolute;inset:0;transform:rotate(-90deg)}.ring circle{fill:none;stroke:#21424b;stroke-width:9}.ring .a{stroke:var(--moon);stroke-linecap:round}.ring b{position:relative;font-size:32px!important;line-height:1;font-stretch:110%;font-weight:850;font-variant-numeric:tabular-nums}.ring.soon .a{stroke:var(--hot)}.ring.soon b{color:var(--hot)}
+.yfig{position:relative;min-height:150px}.yfig svg{position:absolute;inset:0;width:100%;height:100%;max-height:none}
+.rest{grid-template-columns:104px minmax(0,1fr);gap:16px}.rest button{flex:1;padding:8px 6px}.ynx{display:grid;grid-template-columns:104px minmax(0,1fr) 72px;gap:14px;align-items:center;margin-bottom:12px}.ynx .yf svg{width:72px;height:72px}
 </style>
 </head>
 <body>
@@ -202,7 +206,8 @@ const num=(v,d=0)=>{v=parseFloat(v);return Number.isFinite(v)&&v>=0?v:d};
 const key=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const D=k=>{const[y,m,d]=k.split('-').map(Number);return new Date(y,m-1,d)};
 const add=(k,n)=>{const d=D(k);d.setDate(d.getDate()+n);return key(d)};
-const today=()=>key(new Date());
+let demo=null;/* a practice day: {k: date} */
+const today=()=>demo?demo.k:key(new Date());
 const diff=(a,b)=>Math.round((D(b)-D(a))/864e5);
 const dow=k=>(D(k).getDay()+6)%7;                       // Monday = 0
 const nice=k=>D(k).toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'});
@@ -211,7 +216,7 @@ const nice=k=>D(k).toLocaleDateString('en-GB',{weekday:'long',day:'numeric',mont
    prog = the climb, h_<id> = a quest, d_<date> = one day's log.
    On your own site it lives in this browser; inside Claude it uses the page's private store. */
 const S={},PRE='climb:',busy={};let remote=null,saveFail=false;
-function put(k,v){ HC.clear();if(v===null)delete S[k];else S[k]=v;
+function put(k,v){ HC.clear();if(v===null)delete S[k];else S[k]=v;if(demo)return;
   if(remote)push(k);else try{v===null?localStorage.removeItem(PRE+k):localStorage.setItem(PRE+k,JSON.stringify(v))}catch(e){warn()}
   if(!remote)mark(k) }
 async function push(k){ if(busy[k]){busy[k]=2;return} busy[k]=1;
@@ -515,7 +520,7 @@ function runRow(fut){ const h=runQ(),e=h&&day(cur).log[h.id],L=e&&!e.skip?rowsOf
   return `<article class="q ${e?.ok?'done':''}"><div class="l"><button class="qm" data-a="${fut&&h?'sheet':'run'}" ${h?`data-v="${h.id}"`:''}>${ART.body()}<span><b>Run</b><em>${L.length?esc(runs(L.map(r=>setText(h,r)))):h&&baseAt(h,cur)?'Minimum '+esc(minText(h,baseAt(h,cur))):'Distance and time'}</em>${e?.x?`<em>+${e.x} XP</em>`:''}</span></button>${fut?'':`<button class="pl" data-a="run" ${h?`data-v="${h.id}"`:''}>Add run</button>`}</div>${h&&!fut&&cur===today()&&newBest(h)?`<button class="lvup" data-a="best" data-v="${h.id}"><span>New best: ${esc(minText(h,newBest(h)))}</span><b>Level up</b></button>`:''}</article>` }
 function sessCard(k,fut,full){ const {S:L}=gymDay(k),d=day(k),n=L.filter(h=>touched(h,k)).length,all=L.length>0&&n===L.length,home=d.w==='home',nm=esc(dayName(k)),other=home?'gym':'home';
   const pickW=`<div class="where"><button data-a="place" data-v="gym">${ic('M3 10v4M6 7v10M18 7v10M21 10v4M6 12h12')}Gym</button><button data-a="place" data-v="home">${ic('M4 11l8-7 8 7M6 10v10h12V10')}Home</button></div>`;
-  if(!fut&&!d.w&&!n)return full?`<h3 style="font-size:21px;margin:4px 0 10px">Where are you training?</h3>${pickW}`:`<div class="sess">${ART.gym()}<h3>${nm}</h3><p>Where are you training today?</p>${pickW}</div>`;
+  if(!fut&&!d.w&&!L.some(h=>touched(h,k)&&!everyDay(h,k)))return full?`<h3 style="font-size:21px;margin:4px 0 10px">Where are you training?</h3>${pickW}`:`<div class="sess">${ART.gym()}<h3>${nm}</h3><p>Where are you training today?</p>${pickW}</div>`;
   const go=L.length?`<button class="${all?'':'go'}" data-a="play">${all?'Review session':n?`Carry on, ${n} of ${L.length} done`:'Start session'}</button>`:'';
   const sw=`<button class="txt" data-a="place" data-v="${other}">Switch to ${other}</button>`;
   if(full)return fut?'':`<div class="row" style="flex-wrap:nowrap;margin-bottom:8px">${go.replace('<button ','<button style="flex:1;min-height:56px" ')}${sw}</div>`;
@@ -628,21 +633,23 @@ function drawYoga(){ const L=routine(yg.style,yg.min,yg.seed),G=[];for(const x o
 ${G.map(g=>`<div class="yl"><span class="yf">${fig(g.L[0].p)}</span><span><b>${g.n}</b><br><span class="dim sm">${/^Sun|Class/.test(g.n)?`${g.L.length} movements`:[...new Set(g.L.map(x=>x.p))].map(p=>pyl(p,POSE[p][0])).join(', ')}</span></span><span class="dim sm">${clock(sum(g.L,x=>x.s))}</span></div>`).join('')}<p class="dim sm" style="margin-top:12px">Come out of anything that hurts, and swap or skip freely.</p>` }
 dlg.addEventListener('input',e=>{if(e.target.id==='yr'){yg.min=+e.target.value;$('#ym').textContent=yg.min+' min';paint(e.target)}});
 dlg.addEventListener('change',e=>{if(e.target.id==='yr')drawYoga()});
-function startYoga(){ ys={L:routine(yg.style,yg.min,yg.seed),i:0,left:0,on:true,spent:0,min:yg.min,k:cur,at:Date.now()};ys.left=ys.L[0].s;dlg.className='play full';stepYoga();yt=setInterval(tickYoga,200);awake() }
-function tickYoga(){ if(!ys)return;const n=Date.now(),d=Math.min(1,(n-ys.at)/1e3);ys.at=n;if(!ys.on)return;ys.left-=d;ys.spent+=d;if(ys.left<=0){if(ys.i<ys.L.length-1){ys.i++;ys.left=ys.L[ys.i].s;stepYoga()}else{say('Well done');shut()}return}
-  const x=ys.L[ys.i],s=Math.ceil(ys.left);$('#yc').textContent=x.s<=8?s:clock(s);$('#yb').style.width=(1-ys.left/x.s)*100+'%' }
+function startYoga(){ ys={L:routine(yg.style,yg.min,yg.seed),i:0,left:0,on:true,spent:0,pre:5,min:yg.min,k:cur,at:Date.now()};ys.left=ys.L[0].s;dlg.className='play full';stepYoga();yt=setInterval(tickYoga,200);awake() }
+function tickYoga(){ if(!ys)return;const n=Date.now(),d=Math.min(1,(n-ys.at)/1e3);ys.at=n;if(!ys.on)return;if(ys.pre>0){ys.pre-=d;if(ys.pre<=0){ys.pre=0;stepYoga()}else turn('yc',ys.pre,5,Math.ceil(ys.pre));return}ys.left-=d;ys.spent+=d;if(ys.left<=0){if(ys.i<ys.L.length-1){ys.i++;ys.left=ys.L[ys.i].s;stepYoga()}else{say('Well done');shut()}return}
+  const x=ys.L[ys.i],s=Math.ceil(ys.left);turn('yc',ys.left,x.s,s<60?s:clock(s)) }
 function stepYoga(){ const x=ys.L[ys.i],P=POSE[x.p],n=ys.L[ys.i+1],pr=ys.L[ys.i-1];
   dlg.innerHTML=`<div class="pbody yp"><div class="row sp" style="flex-wrap:nowrap"><span class="dim">${x.sec}</span><button class="txt" data-e="close" style="padding-right:0">Finish early</button></div><div class="bar" style="margin:6px 0 0;flex:none;height:6px"><i style="width:${ys.i/ys.L.length*100}%;background:#4fb3ad"></i></div>
 <div class="yfig">${fig(x.p)}</div><p style="color:var(--moon);font-weight:700;min-height:1.4em">${[x.br,x.side].filter(Boolean).join(', ')}</p><h2 id="dt" style="font-size:32px">${P[0]}</h2><p class="dim">${P[1]}</p><p style="margin-top:8px">${P[2]}.</p>${PY[x.p]?`<p class="dim sm" style="margin-top:8px">${pyl(x.p,'See it on Pocket Yoga')}</p>`:''}</div>
-<div class="pfoot"><div class="row sp" style="flex-wrap:nowrap;align-items:end"><b id="yc" class="ycl">${x.s<=8?x.s:clock(x.s)}</b><span class="dim sm" style="text-align:right">${n?'Next: '+POSE[n.p][0]:'Last one'}</span></div><div class="bar" style="margin:8px 0 12px;height:6px"><i id="yb" style="width:0;background:var(--moon)"></i></div><div class="row" style="flex-wrap:nowrap"><button data-y="back" style="flex:1" ${ys.i?'':'disabled'}>Back</button><button class="go" data-y="pause" style="flex:1.4;width:auto">${ys.on?'Pause':'Carry on'}</button><button data-y="skip" style="flex:1">Skip</button></div></div>`;
+<div class="pfoot"><div class="ynx">${ring('yc',104,ys.pre?Math.ceil(ys.pre):x.s<60?x.s:clock(x.s))}<div><p class="dim sm">${ys.pre?'Get ready. First':n?'Next':'Last one'}</p><p style="font-weight:800;font-size:18px;line-height:1.2">${ys.pre?P[0]:n?POSE[n.p][0]+(n.p===x.p&&n.side?', '+n.side.toLowerCase():''):'Nearly there'}</p></div>${n&&!ys.pre?`<span class="yf">${fig(n.p)}</span>`:'<span></span>'}</div><div class="row" style="flex-wrap:nowrap"><button data-y="back" style="flex:1" ${ys.i?'':'disabled'}>Back</button><button class="go" data-y="pause" style="flex:1.4;width:auto">${ys.on?'Pause':'Carry on'}</button><button data-y="skip" style="flex:1">Skip</button></div></div>`;
+  turn('yc',ys.pre||ys.left,ys.pre?5:x.s,$('#yc').textContent);if(ys.pre)return say('Get ready. '+P[0]);
   say([x.br==='Five breaths'?'':x.br,!pr||pr.p!==x.p||x.br?P[0]:'',x.side&&(!pr||pr.side!==x.side)?x.side:'',x.br==='Five breaths'?'Five breaths':''].filter(Boolean).join('. ')) }
 /* minutes really spent are added to the day's yoga */
-function endYoga(){ if(!ys)return;const y=ys;ys=null;clearInterval(yt);window.speechSynthesis?.cancel();wake?.release?.().catch(()=>{});wake=null;dlg.className='';const m=y.spent>=y.min*60*.93?y.min:Math.round(y.spent/60),h=yq();if(m<1||!h||y.k>today())return;
+function endYoga(){ if(!ys)return;const y=ys;ys=null;clearInterval(yt);window.speechSynthesis?.cancel();wake?.release?.().catch(()=>{});wake=null;dlg.className='';const m=y.spent>=y.min*60*.93?y.min:Math.round(y.spent/60),h=yq();if(y.k>today())return setTimeout(()=>toast('Preview finished. Nothing was logged'),60);if(m<1||!h)return;
   onDay(y.k,()=>logIt(h.id,{v:(day(y.k).log[h.id]?.v||0)+m},true));settle(h.id,y.k);const e=day(y.k).log[h.id];setTimeout(()=>toast(`${m} minute${m===1?'':'s'} of yoga logged${e?.x?`, +${e.x} XP today`:''}`),60) }
 dlg.addEventListener('click',e=>{ const b=e.target.closest('[data-y]');if(!b)return;const a=b.dataset.y;
   if(a==='style'){yg.style=b.dataset.v;return drawYoga()}if(a==='mix'){yg.seed=(yg.seed*48271+11)%2147483647;return drawYoga()}if(a==='voice'){try{localStorage.setItem('climb-voice',voice()?'off':'on')}catch(x){}return drawYoga()}
-  if(a==='start'){if(cur>today())return toast('You can start this on '+nice(cur)+'.');return startYoga()}if(!ys)return;
+  if(a==='start')return startYoga();if(!ys)return;
   if(a==='pause'){ys.on=!ys.on;b.textContent=ys.on?'Pause':'Carry on';if(!ys.on)window.speechSynthesis?.pause?.();else window.speechSynthesis?.resume?.();return}
+  if(a==='skip'&&ys.pre){ys.pre=0;return stepYoga()}
   if(a==='skip'){if(ys.i===ys.L.length-1)return shut();ys.i++}if(a==='back')ys.i=Math.max(0,ys.i-1);ys.left=ys.L[ys.i].s;stepYoga() });
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&ys?.on){ys.on=false}else if(!document.hidden&&ys){stepYoga();awake()}});
 
@@ -705,7 +712,7 @@ function vToday(){ const T=today(),n=diff(Y.start,cur)+1,t=totals(),fut=cur>T,H=
   const logged=Object.keys(S).filter(k=>k.startsWith('d_')&&Object.keys(S[k].log).length).length,bk=S.prog?.bk,late=hasAcc()&&unsaved()&&(st2==='refused'||Date.now()-(M.at||0)>864e5),remind=!remote&&!hasAcc()&&cur===T&&logged>=7&&(!bk||diff(bk,T)>=14);
   return `<div class="th"><div class="mt">${smallMt(n/Y.len)}</div><h1>${cur===T?'Today':D(cur).toLocaleDateString('en-GB',{day:'numeric',month:'long'})}</h1><p style="margin-top:4px">${cur===T?nice(cur):D(cur).toLocaleDateString('en-GB',{weekday:'long'})}<br>Day ${n} of ${Y.len}</p>
 <div class="st"><div><b>${t.run}</b><span>day streak</span></div><div><b>${t.lv}</b><span>level</span></div><div><b>${t.xp.toLocaleString('en-GB')}</b><span>XP</span></div></div>${strip()}</div>
-<div class="pad" style="padding-top:16px">${cur!==T&&T>=Y.start&&T<=Y.end?'<button data-a="tab" data-v="today" style="width:100%;margin-bottom:12px">Back to today</button>':''}${late?`<div class="tip"><span>Some changes are not saved to your account yet. They are safe on this device.</span><button data-a="syncnow">Try now</button></div>`:''}${plain&&live().length?`<div class="tip"><span>This is the http copy of the app. Before switching to the https address, copy a backup to restore there.</span><button data-a="backup">Copy</button></div>`:remind?`<div class="tip"><span>Your log lives only on this phone. Save a copy.</span><button data-a="savef">Back up</button></div>`:''}
+<div class="pad" style="padding-top:16px">${T<Y.start&&!demo&&!remote?'<div class="tip"><span><b>Try a practice day.</b> Log things, train and do yoga. Nothing is saved.</span><button data-a="prac">Start</button></div>':''}${cur!==T&&T>=Y.start&&T<=Y.end?'<button data-a="tab" data-v="today" style="width:100%;margin-bottom:12px">Back to today</button>':''}${late?`<div class="tip"><span>Some changes are not saved to your account yet. They are safe on this device.</span><button data-a="syncnow">Try now</button></div>`:''}${plain&&live().length?`<div class="tip"><span>This is the http copy of the app. Before switching to the https address, copy a backup to restore there.</span><button data-a="backup">Copy</button></div>`:remind?`<div class="tip"><span>Your log lives only on this phone. Save a copy.</span><button data-a="savef">Back up</button></div>`:''}
 ${sessCard(cur,fut)}<div class="row sp" style="margin-top:14px"><h2 style="font-size:22px">Quests${o.length&&!fut?` <span class="dim" style="font-size:16px;font-weight:600;font-stretch:100%">${o.filter(h=>isDone(h,cur)).length} of ${o.length} done</span>`:''}</h2><button class="txt" data-a="tab" data-v="quests" style="padding:8px 0">Edit</button></div>
 ${fut&&H.length?`<p class="dim sm">You can log these from ${nice(cur)}.</p>`:''}${H.map(h=>srow(h,fut)).join('')||`<div style="padding:12px 0 18px"><p class="dim" style="margin-bottom:12px">${any?'No quests due on this day.':'No quests yet. Add something you want to do every day.'}</p>${any?'':'<button class="go" data-a="new">Add a quest</button>'}</div>`}${runRow(fut)}${vQuiet(fut)}</div>
 <div class="pad"><h2>Trail notes</h2>${fut?'':`<div class="moods" role="group" aria-label="Mood">${MOODS.map((m,i)=>`<button data-a="mood" data-v="${i+1}" aria-pressed="${d.mood===i+1}">${m}</button>`).join('')}</div>`}
@@ -793,6 +800,7 @@ ${hasAcc()?`<div class="pad"><h2>Account</h2><p class="dim" style="margin-bottom
 <div class="pad"><h2>Hard mode</h2><p class="dim" style="margin-bottom:12px">Off: half the day's minimums keeps your streak. On: you need all of them, and each one you miss costs 5 XP. Skipped quests never count against you.</p><button data-a="hard" role="switch" aria-checked="${!!P.hard}">${P.hard?'Hard mode is on':'Turn on hard mode'}</button></div>
 <div class="pad"><h2>Quiet goals</h2><p class="dim" style="margin-bottom:12px">Things to look back on each morning. They sit under your sliders, count your days and never affect XP or level 100.</p>${quiet().map(g=>`<div class="log row sp"><span>${esc(g.name)}</span><button class="txt" data-a="qdel" data-v="${g.id}">Remove</button></div>`).join('')}<div class="row" style="flex-wrap:nowrap;margin-top:10px"><input id="qn" maxlength="40" placeholder="Name a goal" aria-label="Name a quiet goal" autocomplete="off" style="min-width:0;flex:1"><button class="go" data-a="qadd" style="flex:none">Add</button></div></div>
 <div class="pad"><h2>Rest between sets</h2><div class="seg">${[[0,"Off"],[60,"1:00"],[90,"1:30"],[120,"2:00"],[180,"3:00"]].map(([v,l])=>`<button data-a="rest" data-v="${v}" aria-pressed="${restLen()===v}">${l}</button>`).join("")}</div></div>
+${remote||demo?'':'<div class="pad"><h2>Practice day</h2><p class="dim" style="margin-bottom:12px">Try anything in the app. Nothing is saved, and your real log comes back when you finish.</p><button data-a="prac">Start a practice day</button></div>'}
 <div class="pad"><h2>Backup</h2><p class="dim" style="margin-bottom:12px">${remote?'Your log is saved privately with this page.':hasAcc()?'Your log is saved to your account. A backup is a second copy.':'Your log is saved only in this browser on this device, so copy a backup now and then.'} A backup also moves your log to another device or copy.</p><div class="row"><button class="go" data-a="savef">Save backup file</button><button data-a="backup">Copy backup</button><button data-a="restore">Restore</button></div></div>
 <div class="pad"><h2>Back to level 0</h2><p class="dim" style="margin-bottom:12px">Clears every minimum and level so you can find your baselines again. Your quests, logs and notes stay.</p><button data-a="zero">${arm==='zero'?'Tap again to reset levels':'Reset all levels'}</button></div>
 <div class="pad"><h2>Start over</h2><p class="dim" style="margin-bottom:12px">Removes every quest, tick and note${hasAcc()?', from your account too':''}. Copy a backup first.</p><div class="row"><button class="txt" data-a="wipe">${arm==='wipe'?'Tap again to erase everything':'Erase everything'}</button></div></div>` }
@@ -804,6 +812,7 @@ function render(){ if(locked()){nav.hidden=true;app.innerHTML=vGate();return}
   nav.hidden=false;
   app.innerHTML={year:vYear,pick:vPick,today:mornNow()?vMorning:vToday,prog:vProg,books:vBooks,work:vWork,quests:vQuests,set:vSet}[tab]();
   const on=tab==='set'||tab==='year'?'prog':tab==='pick'?(setup.m==='gym'?'work':'today'):tab==='quests'?'today':tab;nav.firstElementChild.innerHTML=TABS.map(([k,l,d])=>k==='+'?`<button class="plus" data-a="new" aria-label="${l}">${ic(d)}</button>`:`<button data-a="tab" data-v="${k}" ${on===k?'aria-current="page"':''}>${ic(d)}${l}</button>`).join('');
+  if(demo)app.insertAdjacentHTML('afterbegin','<div class="prac"><span><b>Practice day.</b> Nothing is saved</span><button data-a="unprac">Finish</button></div>');
   if(tab==='pick')sift();
   if(tab==='today')place((diff(Y.start,cur)+1)/Y.len);
   if(fk)app.querySelector(fk)?.focus({preventScroll:true}) }
@@ -881,12 +890,15 @@ function drawEnd(){ const H=pl.ids.map(Q),L=H.filter(h=>{const e=day(pl.k).log[h
   dlg.innerHTML=`<div class="pbody" style="padding-top:calc(28px + env(safe-area-inset-top,0px))"><h2 id="dt" style="font-size:36px">${esc(dayName(pl.k))} done</h2><div class="tally" style="border-radius:12px;overflow:hidden;margin:18px 0"><div><b>${sum(es,e=>e.rows?.length||1)}</b>sets</div><div><b>${Math.round(kg).toLocaleString('en-GB')}</b>kg lifted</div><div><b>+${sum(es,e=>e.x||0)}</b>XP</div></div>
 ${nb.length?`<h3 style="font-size:20px;margin-bottom:4px">New bests</h3><p class="dim">Level up to make one your minimum from tomorrow, for 100 XP.</p>${nb.map(([h,b])=>`<button class="lvup" data-p="best" data-v="${h.id}"><span>${esc(h.name)}<br>${esc(minText(h,{...b,n:1}))}</span><b>Level up</b></button>`).join('')}`:''}
 <h3 style="font-size:20px;margin:22px 0 4px">Session</h3>${H.map(h=>{const e=day(pl.k).log[h.id];return `<div class="log"><b>${esc(h.name)}</b><br><span class="dim">${e?.skip?'Skipped':e?esc(logText(h,e)):'Not logged'}</span></div>`}).join('')}</div><div class="pfoot"><button class="go" data-e="close">Done</button></div>` }
+const ring=(id,size,txt)=>`<span class="ring" style="width:${size}px;height:${size}px"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="44"/><circle id="${id}r" class="a" cx="50" cy="50" r="44" pathLength="1" stroke-dasharray="1 1"/></svg><b id="${id}">${txt}</b></span>`;
+const turn=(id,left,of,t)=>{const c=$('#'+id+'r'),b=$('#'+id);if(!c||!b)return;const f=Math.max(0,Math.min(1,left/of));c.style.strokeDashoffset=1-f;c.style.opacity=f>0?1:0;b.textContent=t;b.parentNode.classList.toggle('soon',left<=5&&of>8)};
 /* rest timer runs from the clock, so it stays right if the phone locks */
 const restLen=()=>S.prog?.rest??90;
 function startRest(){ clearInterval(rt);if(pl.solo||!restLen())return;rest={end:Date.now()+restLen()*1e3,len:restLen()*1e3};rt=setInterval(drawRest,500) }
-function drawRest(){ const el=$('#rest');if(!el||!rest)return;const s=Math.ceil((rest.end-Date.now())/1e3);if(s<-60){rest=null;clearInterval(rt);el.innerHTML='';return}
-  if(!el.firstChild)el.innerHTML='<div class="rest"><b></b><button data-p="rm" aria-label="15 seconds less">−15</button><button data-p="ra" aria-label="15 seconds more">+15</button><button data-p="rs">Skip</button><div class="bar"><i></i></div></div>';
-  el.firstChild.classList.toggle('over',s<=0);el.querySelector('b').textContent=s>0?'Rest '+clock(s):'Go again';el.querySelector('.bar i').style.width=Math.max(0,Math.min(100,(rest.end-Date.now())/rest.len*100))+'%' }
+const upNext=()=>{const P=pl.plan[pl.ids[pl.i]],n=nextSet(P);if(n>=0)return`Set ${n+1} of ${P.length}`;const id=pl.ids[pl.i+1];return id?Q(id).name:''};
+function drawRest(){ const el=$('#rest');if(!el||!rest||!pl)return;const s=Math.ceil((rest.end-Date.now())/1e3);if(s<-60){rest=null;clearInterval(rt);el.innerHTML='';return}
+  if(!el.firstChild)el.innerHTML=`<div class="rest">${ring('rc',104,'')}<div><p id="rl" style="font-weight:800;font-size:19px"></p><p class="dim sm">Next: ${esc(upNext())}</p><div class="row" style="flex-wrap:nowrap;gap:6px;margin-top:8px"><button data-p="rm" aria-label="15 seconds less">−15</button><button data-p="ra" aria-label="15 seconds more">+15</button><button data-p="rs">Skip</button></div></div></div>`;
+  $('#rl').textContent=s>0?'Rest':'Time for your next set';turn('rc',(rest.end-Date.now())/1e3,rest.len/1e3,s>0?clock(s):'Go') }
 dlg.addEventListener('input',e=>{const f=e.target.dataset.pf;if(f&&pl)pl.plan[pl.ids[pl.i]][pl.s].f[f]=e.target.value});
 dlg.addEventListener('click',e=>{ const t=e.target.closest('[data-p]');if(!t||!pl)return;const a=t.dataset.p,v=t.dataset.v,h=Q(pl.ids[pl.i]),P=pl.plan[h.id],x=P[pl.s];
   if(a==='sw'){if(sw){swTick();swOff()}else{x.f.s=0;rest=null;clearInterval(rt);sw={at:Date.now(),s:pl.s,i:pl.i,t:setInterval(swTick,200)}}return drawPlay()}
@@ -895,7 +907,7 @@ dlg.addEventListener('click',e=>{ const t=e.target.closest('[data-p]');if(!t||!p
   if(a==='log'){ if(!pRow(h,x.f))return toast(K0(h));const was=x.done;x.done=true;commit(h);
     if(h.kind==='weight')for(const y of P)if(!y.done)y.f={...y.f,kg:x.f.kg};
     if(pl.solo&&P.length===1){const id=h.id,k=pl.k;shut();const q=Q(id),d=day(k).log[id],nb=k===today()?newBest(q):null,z=!d?.ok;return nb?toast(`New best: ${minText(q,{...nb,n:1})}`,null,['Level up',()=>levelUp(id)]):toast(d?.ok?`${q.name} logged, +${d.x} XP`:z?`${q.name} logged. Below your minimum so far`:'Logged')}
-    pl.s=nextSet(P);if(!was)startRest();return drawPlay() }
+    pl.s=nextSet(P);if(!was){if(upNext())startRest();else{rest=null;clearInterval(rt)}}return drawPlay() }
   if(a==='sel'){pl.s=+v;return drawPlay()}
   if(a==='undo'){P.splice(pl.s,1);if(!P.length)P.push({f:x.f,done:false});commit(h);pl.s=nextSet(P);return drawPlay()}
   if(a==='addset'){P.push({f:{...(P.at(-1)?.f||{})},done:false});if(P.length===2&&pl.solo&&!P[0].done&&pRow(h,P[0].f)){P[0].done=true;commit(h)}pl.s=nextSet(P);return drawPlay()}
@@ -1029,8 +1041,20 @@ function load(txt){ try{ const j=JSON.parse(txt),ok=/^\d{4}-\d\d-\d\d$/,X=j.data
     dlg.close();tab='today';cur=clampDay(today());render();toast('Backup restored')
   }catch(e){toast('That does not look like a full backup. Paste all of it.')} }
 
+/* ---------- practice day ----------
+   Everything works, but put() changes only the copy in memory and sync() waits. Finishing, or
+   closing the app, goes back to what is stored on the device. */
+async function practice(){ if(demo||remote||locked())return;flushNote();if(going)await Promise.race([going,new Promise(r=>setTimeout(r,5000))]);if(going)return toast('Still saving. Try again in a moment.');
+  const T=today();demo={k:T<Y.start||T>Y.end?Y.start:T};const k=demo.k;
+  if(!live().some(h=>!gymOf(h))){let o=1;for(const [n,b] of [['Press-ups',{v:20}],['Read',{v:10}],['Drink water',{v:2}]]){if(live().some(h=>h.name===n))continue;const h=mk(PRESETS.find(p=>p.name===n),k,o++);h.base=[{from:k,b}];put('h_'+h.id,h)}}
+  if(!yq())put('h_yoga',{...mk({name:'Yoga',kind:'amount',n:0,eff:2,g:'Everyday',area:'calm',unit:'min',step:5},k,0),id:'yoga',base:[{from:k,b:{v:30}}]});
+  seen=cur=k;mm=true;tab='today';render();scrollTo(0,0) }
+function endPractice(){ if(!demo)return;flushNote();demo=null;for(const k of Object.keys(S))delete S[k];HC.clear();local();seen=today();cur=clampDay(seen);mm=null;tab='today';render();scrollTo(0,0);toast('Practice finished. Nothing was saved');sync() }
+const REAL=['impbooks','savef','backup','restore','signout','syncnow','google','wipe','zero'];
+
 /* ---------- taps ---------- */
 const ACT={
+ prac(){practice()}, unprac(){endPractice()},
  yv(v){const x=$('.gl')?.scrollLeft||0;yv=v;render();const g=$('.gl');if(g){g.scrollLeft=x;const b=g.querySelector('[aria-pressed=true]');if(b)g.scrollTo({left:b.offsetLeft-g.clientWidth/2+b.offsetWidth/2,behavior:'smooth'})}}, lad(){openLad()},
  qadd(){const n=$('#qn').value.trim();if(!n)return toast('Type a name first.');const T=today(),id='q'+uid();put('q_'+id,{id,name:n,from:T<Y.start?Y.start:T,o:Date.now()});render();toast(n+' added')},
  qdel(id){const o=S['q_'+id];put('q_'+id,null);render();toast(o.name+' removed',()=>put('q_'+id,o))},
@@ -1060,7 +1084,7 @@ const ACT={
  google(){google().catch(()=>{gateMsg='Sign-in could not start. Please try again.';render()})}, async syncnow(){await sync();toast(accText());render()}, signout(){signOut()},
  wipe(){if(arm!=='wipe'){arm='wipe';return render()}arm='';Object.keys(S).forEach(k=>put(k,null));setup={sel:[],g:'',q:'',m:'gym'};tab='today';render();scrollTo(0,0)}};
 function swap(id,n){const g=gymOf(Q(id)),L=live().filter(h=>gymOf(h)===g),i=L.findIndex(h=>h.id===id),j=i+n;if(!L[j])return;[L[i],L[j]]=[L[j],L[i]];L.forEach((h,o)=>{if(h.o!==o)put('h_'+h.id,{...copy(h),o})});render()}
-document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||b.disabled)return;flushNote();ACT[b.dataset.a](b.dataset.v)});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||b.disabled)return;if(demo&&REAL.includes(b.dataset.a))return toast('Finish the practice day first.');flushNote();ACT[b.dataset.a](b.dataset.v)});
 app.addEventListener('input',e=>{if(e.target.id==='bq'){bv.q=e.target.value;const p=e.target.selectionStart;render();const i=$('#bq');i.focus();i.setSelectionRange(p,p)}if(e.target.id==='pq'){setup.q=e.target.value;sift()}if(e.target.id==='note'){e.target.dataset.k=cur;clearTimeout(nt);nt=setTimeout(flushNote,700)}});
 app.addEventListener('focusout',e=>{if(e.target.id==='note')flushNote()});
 /* a page left open overnight moves on to the new day */
@@ -1093,7 +1117,7 @@ async function pull(){ const tk=await token(),q={from:[{collectionId:'items'}],o
 async function pushAll(){ const K=Object.keys(M.dirty);for(let i=0;i<K.length;i+=200){const part=K.slice(i,i+200).map(k=>[k,M.t[k]]);
     await call(`${FS}${root()}:commit`,{writes:part.map(([k,t])=>({update:{name:`${mine()}/items/${k}`,fields:{v:{stringValue:S[k]?JSON.stringify(S[k]):''},t:{integerValue:String(t)}}},updateTransforms:[{fieldPath:'s',setToServerValue:'REQUEST_TIME'}]}))},await token());
     for(const [k,t] of part)if(M.t[k]===t)delete M.dirty[k];keep(MK,M)} }
-function sync(){ if(!hasAcc()||!auth)return Promise.resolve();if(going){again=true;return going}
+function sync(){ if(!hasAcc()||!auth||demo)return Promise.resolve();if(going){again=true;return going}
   return going=(async()=>{try{do{again=false;await pull();await pushAll()}while(again);M.at=Date.now();keep(MK,M);st2=''}catch(e){st2=e.code===403?'refused':e.code===429?'busy':'offline'}finally{going=null;const el=$('#acst');if(el)el.textContent=accText()}})() }
 const accText=()=>{const n=unsaved();return st2==='refused'?'The account refused this save. Your log is safe on this device.':n?`${n} change${n===1?'':'s'} waiting to be saved${st2?'. It will try again when you are online':''}.`:M.at?'Everything is saved. Last checked '+new Date(M.at).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})+'.':'Not saved yet.'};
 const why=e=>e.code===403?'That Google account is not allowed to open this log.':e.code?'Sign-in did not work ('+e.message.slice(0,60)+').':'You need to be online to sign in.';
