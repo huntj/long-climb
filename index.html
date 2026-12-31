@@ -189,6 +189,7 @@ details{border-top:1px solid var(--line);border-bottom:1px solid var(--line)}sum
 .ring{position:relative;display:grid;place-items:center;flex:none}.ring svg{position:absolute;inset:0;transform:rotate(-90deg)}.ring circle{fill:none;stroke:#21424b;stroke-width:9}.ring .a{stroke:var(--moon);stroke-linecap:round}.ring b{position:relative;font-size:32px!important;line-height:1;font-stretch:110%;font-weight:850;font-variant-numeric:tabular-nums}.ring.soon .a{stroke:var(--hot)}.ring.soon b{color:var(--hot)}
 .yfig{position:relative;min-height:150px}.yfig svg{position:absolute;inset:0;width:100%;height:100%;max-height:none}
 .rest{grid-template-columns:104px minmax(0,1fr);gap:16px}.rest button{flex:1;padding:8px 6px}.ynx{display:grid;grid-template-columns:104px minmax(0,1fr) 72px;gap:14px;align-items:center;margin-bottom:12px}.ynx .yf svg{width:72px;height:72px}
+.ring.chg .a{stroke:#4fb3ad}.ring.chg b{color:var(--ink)}.ring.chg.soon .a{stroke:#4fb3ad}
 </style>
 </head>
 <body>
@@ -621,6 +622,9 @@ function routine(style,min,seed){ let a=seed>>>0;const rnd=()=>{a=a+0x6D2B79F5|0
   if(!used.has('sup')&&room()>=60)hold('sup 2',30,'Unwind');
   for(let i=0;i<3;i++)for(const e of mix([...POOL.soft,...(i?POOL.hips:[])]))if((i||!used.has(e.split(' ')[0]))&&room()>=(e.includes(' 2')?120:60)+30){used.add(e.split(' ')[0]);hold(e,60,'Unwind')}
   push('rest',Math.max(end,T-sum()),'Final rest');return out }
+const trT=()=>{try{return+localStorage.getItem('climb-change')||8}catch(e){return 8}};
+function withChanges(L){ const T=trT();L.forEach((x,i)=>{const p=L[i-1];if(!p){x.tr=5;return}
+    if(!x.br){x.tr=Math.min(T,Math.floor(x.s*.35));x.s-=x.tr}else if(!p.br&&p.s>=25){x.tr=5;p.s-=5}});return L }
 let ys=null,yt=0,yg={style:'',min:30,seed:0};
 const yq=()=>live().find(h=>h.kind==='amount'&&/^yoga$/i.test(h.name)),voice=()=>{try{return localStorage.getItem('climb-voice')!=='off'}catch(e){return true}};
 function say(t){ if(!voice()||!window.speechSynthesis)return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='en-GB';u.rate=.95;speechSynthesis.speak(u) }
@@ -629,28 +633,31 @@ function drawYoga(){ const L=routine(yg.style,yg.min,yg.seed),G=[];for(const x o
   dlg.className='';dlg.innerHTML=`<div class="row sp"><h2 id="dt">Yoga</h2><button class="txt" data-e="close">Close</button></div>
 <div class="seg" style="margin:12px 0 6px">${Object.entries(STYLES).map(([k,v])=>`<button data-y="style" data-v="${k}" aria-pressed="${yg.style===k}">${v[0]}</button>`).join('')}</div><p class="dim">${STYLES[yg.style][1]}</p>
 <div class="rl"><span>Length</span><b id="ym">${yg.min} min</b></div>${range('id="yr" aria-label="Length in minutes"',5,60,5,yg.min)}
+<div class="rl"><span>Time to change pose</span></div><div class="seg">${[5,8,10].map(n=>`<button data-y="chg" data-v="${n}" aria-pressed="${trT()===n}">${n} sec</button>`).join('')}</div>
 <div class="row" style="margin:14px 0;flex-wrap:nowrap"><button class="go" data-y="start" style="flex:1;min-height:56px">Start</button><button data-y="mix">Shuffle</button><button data-y="voice" aria-pressed="${voice()}">${voice()?'Voice on':'Voice off'}</button></div>
 ${G.map(g=>`<div class="yl"><span class="yf">${fig(g.L[0].p)}</span><span><b>${g.n}</b><br><span class="dim sm">${/^Sun|Class/.test(g.n)?`${g.L.length} movements`:[...new Set(g.L.map(x=>x.p))].map(p=>pyl(p,POSE[p][0])).join(', ')}</span></span><span class="dim sm">${clock(sum(g.L,x=>x.s))}</span></div>`).join('')}<p class="dim sm" style="margin-top:12px">Come out of anything that hurts, and swap or skip freely.</p>` }
 dlg.addEventListener('input',e=>{if(e.target.id==='yr'){yg.min=+e.target.value;$('#ym').textContent=yg.min+' min';paint(e.target)}});
 dlg.addEventListener('change',e=>{if(e.target.id==='yr')drawYoga()});
-function startYoga(){ ys={L:routine(yg.style,yg.min,yg.seed),i:0,left:0,on:true,spent:0,pre:5,min:yg.min,k:cur,at:Date.now()};ys.left=ys.L[0].s;dlg.className='play full';stepYoga();yt=setInterval(tickYoga,200);awake() }
-function tickYoga(){ if(!ys)return;const n=Date.now(),d=Math.min(1,(n-ys.at)/1e3);ys.at=n;if(!ys.on)return;if(ys.pre>0){ys.pre-=d;if(ys.pre<=0){ys.pre=0;stepYoga()}else turn('yc',ys.pre,5,Math.ceil(ys.pre));return}ys.left-=d;ys.spent+=d;if(ys.left<=0){if(ys.i<ys.L.length-1){ys.i++;ys.left=ys.L[ys.i].s;stepYoga()}else{say('Well done');shut()}return}
+function startYoga(){ ys={L:withChanges(routine(yg.style,yg.min,yg.seed)),i:0,left:0,on:true,spent:0,pre:0,min:yg.min,k:cur,at:Date.now()};dlg.className='play full';toPose(0);yt=setInterval(tickYoga,200);awake() }
+const toPose=i=>{ys.i=i;ys.left=ys.L[i].s;ys.pre=ys.L[i].tr||0;stepYoga()};
+function tickYoga(){ if(!ys)return;const n=Date.now(),d=Math.min(1,(n-ys.at)/1e3);ys.at=n;if(!ys.on)return;if(ys.pre>0){ys.pre-=d;if(ys.i)ys.spent+=d;if(ys.pre<=0){ys.pre=0;stepYoga(true)}else turn('yc',ys.pre,ys.L[ys.i].tr,Math.ceil(ys.pre));return}ys.left-=d;ys.spent+=d;if(ys.left<=0){if(ys.i<ys.L.length-1)toPose(ys.i+1);else{say('Well done');shut()}return}
   const x=ys.L[ys.i],s=Math.ceil(ys.left);turn('yc',ys.left,x.s,s<60?s:clock(s)) }
-function stepYoga(){ const x=ys.L[ys.i],P=POSE[x.p],n=ys.L[ys.i+1],pr=ys.L[ys.i-1];
+function stepYoga(held){ const x=ys.L[ys.i],P=POSE[x.p],n=ys.L[ys.i+1],pr=ys.L[ys.i-1],swap=pr&&pr.p===x.p&&x.side&&pr.side!==x.side;
   dlg.innerHTML=`<div class="pbody yp"><div class="row sp" style="flex-wrap:nowrap"><span class="dim">${x.sec}</span><button class="txt" data-e="close" style="padding-right:0">Finish early</button></div><div class="bar" style="margin:6px 0 0;flex:none;height:6px"><i style="width:${ys.i/ys.L.length*100}%;background:#4fb3ad"></i></div>
-<div class="yfig">${fig(x.p)}</div><p style="color:var(--moon);font-weight:700;min-height:1.4em">${[x.br,x.side].filter(Boolean).join(', ')}</p><h2 id="dt" style="font-size:32px">${P[0]}</h2><p class="dim">${P[1]}</p><p style="margin-top:8px">${P[2]}.</p>${PY[x.p]?`<p class="dim sm" style="margin-top:8px">${pyl(x.p,'See it on Pocket Yoga')}</p>`:''}</div>
-<div class="pfoot"><div class="ynx">${ring('yc',104,ys.pre?Math.ceil(ys.pre):x.s<60?x.s:clock(x.s))}<div><p class="dim sm">${ys.pre?'Get ready. First':n?'Next':'Last one'}</p><p style="font-weight:800;font-size:18px;line-height:1.2">${ys.pre?P[0]:n?POSE[n.p][0]+(n.p===x.p&&n.side?', '+n.side.toLowerCase():''):'Nearly there'}</p></div>${n&&!ys.pre?`<span class="yf">${fig(n.p)}</span>`:'<span></span>'}</div><div class="row" style="flex-wrap:nowrap"><button data-y="back" style="flex:1" ${ys.i?'':'disabled'}>Back</button><button class="go" data-y="pause" style="flex:1.4;width:auto">${ys.on?'Pause':'Carry on'}</button><button data-y="skip" style="flex:1">Skip</button></div></div>`;
-  turn('yc',ys.pre||ys.left,ys.pre?5:x.s,$('#yc').textContent);if(ys.pre)return say('Get ready. '+P[0]);
+<div class="yfig">${fig(x.p)}</div><p style="color:var(--moon);font-weight:700;min-height:1.4em">${[ys.pre?!pr?'Get ready':swap?'Change sides':'Change pose':x.br,x.side].filter(Boolean).join(', ')}</p><h2 id="dt" style="font-size:32px">${P[0]}</h2><p class="dim">${P[1]}</p><p style="margin-top:8px">${P[2]}.</p>${PY[x.p]?`<p class="dim sm" style="margin-top:8px">${pyl(x.p,'See it on Pocket Yoga')}</p>`:''}</div>
+<div class="pfoot"><div class="ynx">${ring('yc',104,ys.pre?Math.ceil(ys.pre):x.s<60?x.s:clock(x.s))}<div><p class="dim sm">${ys.pre?!pr?'Starting with':'Moving into':n?'Next':'Last one'}</p><p style="font-weight:800;font-size:18px;line-height:1.2">${ys.pre?P[0]+(x.br?'':`<br><span class="dim sm" style="font-weight:500">then hold for ${clock(x.s)}</span>`):n?POSE[n.p][0]+(n.p===x.p&&n.side?', '+n.side.toLowerCase():''):'Nearly there'}</p></div>${n&&!ys.pre?`<span class="yf">${fig(n.p)}</span>`:'<span></span>'}</div><div class="row" style="flex-wrap:nowrap"><button data-y="back" style="flex:1" ${ys.i?'':'disabled'}>Back</button><button class="go" data-y="pause" style="flex:1.4;width:auto">${ys.on?'Pause':'Carry on'}</button><button data-y="skip" style="flex:1">Skip</button></div></div>`;
+  turn('yc',ys.pre||ys.left,ys.pre?x.tr:x.s,$('#yc').textContent);$('#yc').parentNode.classList.toggle('chg',ys.pre>0);
+  if(ys.pre)return say((!pr?'Get ready. '+P[0]:swap?'Change sides':'Next, '+P[0])+(x.side?'. '+x.side:''));if(held&&!x.br)return say(x.p==='rest'?'Let go, and rest':pr?'Hold':'Begin');
   say([x.br==='Five breaths'?'':x.br,!pr||pr.p!==x.p||x.br?P[0]:'',x.side&&(!pr||pr.side!==x.side)?x.side:'',x.br==='Five breaths'?'Five breaths':''].filter(Boolean).join('. ')) }
 /* minutes really spent are added to the day's yoga */
 function endYoga(){ if(!ys)return;const y=ys;ys=null;clearInterval(yt);window.speechSynthesis?.cancel();wake?.release?.().catch(()=>{});wake=null;dlg.className='';const m=y.spent>=y.min*60*.93?y.min:Math.round(y.spent/60),h=yq();if(y.k>today())return setTimeout(()=>toast('Preview finished. Nothing was logged'),60);if(m<1||!h)return;
   onDay(y.k,()=>logIt(h.id,{v:(day(y.k).log[h.id]?.v||0)+m},true));settle(h.id,y.k);const e=day(y.k).log[h.id];setTimeout(()=>toast(`${m} minute${m===1?'':'s'} of yoga logged${e?.x?`, +${e.x} XP today`:''}`),60) }
 dlg.addEventListener('click',e=>{ const b=e.target.closest('[data-y]');if(!b)return;const a=b.dataset.y;
-  if(a==='style'){yg.style=b.dataset.v;return drawYoga()}if(a==='mix'){yg.seed=(yg.seed*48271+11)%2147483647;return drawYoga()}if(a==='voice'){try{localStorage.setItem('climb-voice',voice()?'off':'on')}catch(x){}return drawYoga()}
+  if(a==='style'){yg.style=b.dataset.v;return drawYoga()}if(a==='chg'){try{localStorage.setItem('climb-change',b.dataset.v)}catch(x){}return drawYoga()}if(a==='mix'){yg.seed=(yg.seed*48271+11)%2147483647;return drawYoga()}if(a==='voice'){try{localStorage.setItem('climb-voice',voice()?'off':'on')}catch(x){}return drawYoga()}
   if(a==='start')return startYoga();if(!ys)return;
   if(a==='pause'){ys.on=!ys.on;b.textContent=ys.on?'Pause':'Carry on';if(!ys.on)window.speechSynthesis?.pause?.();else window.speechSynthesis?.resume?.();return}
-  if(a==='skip'&&ys.pre){ys.pre=0;return stepYoga()}
-  if(a==='skip'){if(ys.i===ys.L.length-1)return shut();ys.i++}if(a==='back')ys.i=Math.max(0,ys.i-1);ys.left=ys.L[ys.i].s;stepYoga() });
+  if(a==='skip'&&ys.pre){ys.pre=0;return stepYoga(true)}
+  if(a==='skip'){if(ys.i===ys.L.length-1)return shut();return toPose(ys.i+1)}if(a==='back')toPose(Math.max(0,ys.i-1)) });
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&ys?.on){ys.on=false}else if(!document.hidden&&ys){stepYoga();awake()}});
 
 /* ---------- bookshelf ----------
@@ -876,7 +883,7 @@ function settle(id,k){ const o=Q(id);if(!o||o.kind==='tick'||latest(o))return;co
 function commit(h){ const P=pl.plan[h.id],rows=P.filter(x=>x.done).map(x=>pRow(h,x.f)).filter(Boolean);onDay(pl.k,()=>logIt(h.id,h.kind==='amount'?{v:rows[0]?.v||0}:{rows},true)) }
 function drawPlay(){ if(pl.view==='end')return drawEnd();const h=Q(pl.ids[pl.i]),P=pl.plan[h.id],K=h.kind,e=day(pl.k).log[h.id]||{},b=baseAt(h,pl.k),pv=previous(h.id,pl.k),many=pl.ids.length>1,last=pl.i===pl.ids.length-1,now=P[pl.s],nb=pl.k===today()?newBest(h):null,z=K!=='tick'&&!b,top=dlg.querySelector('.pbody')?.scrollTop||0;
   const txt=x=>{const r=pRow(h,x.f);return r?setText(h,r):'Not set'};
-  dlg.innerHTML=`<div class="pbody"><div class="row sp" style="flex-wrap:nowrap"><span class="dim">${pl.solo?short(pl.k):`${esc(dayName(pl.k))}${many?`, ${pl.i+1} of ${pl.ids.length}`:''}`}</span><button class="txt" data-e="close" style="padding-right:0">${pl.solo?'Close':'Leave'}</button></div>
+  dlg.innerHTML=`<div class="pbody"><div class="row sp" style="flex-wrap:nowrap"><span class="dim">${pl.solo?short(pl.k):`${esc(dayName(pl.k))}${many?`, ${pl.i+1} of ${pl.ids.length}`:''}`}</span><span class="row" style="flex-wrap:nowrap;gap:4px">${pl.solo?'':`<button class="txt" data-p="vo" aria-pressed="${voice()}">${voice()?'Voice on':'Voice off'}</button>`}<button class="txt" data-e="close" style="padding-right:0">${pl.solo?'Close':'Leave'}</button></span></div>
 ${many?`<div class="segs">${pl.ids.map((id,i)=>`<button data-p="ex" data-v="${i}" class="${touched(Q(id),pl.k)?'f':''}" ${i===pl.i?'aria-current="step"':''} aria-label="${esc(Q(id).name)}"><i></i></button>`).join('')}</div>`:''}
 <h2 id="dt" style="font-size:28px">${esc(h.name)}</h2><p class="dim" style="margin:6px 0 10px">${[h.rx&&'Target '+esc(rxOf(h,pl.k)),K!=='tick'&&b&&'Minimum '+esc(minText(h,b)),h.note&&esc(h.note)].filter(Boolean).join('. ')}${pv?`<br>Last time, ${short(pv.k)}: ${esc(logText(h,pv.e))}`:''}</p>
 ${z?`<p style="margin-bottom:10px;color:var(--moon)">${K==='amount'||pl.solo?'What you log now becomes your minimum.':'Level 0. The sets you log now become your minimum.'}</p>`:''}
@@ -894,13 +901,15 @@ const ring=(id,size,txt)=>`<span class="ring" style="width:${size}px;height:${si
 const turn=(id,left,of,t)=>{const c=$('#'+id+'r'),b=$('#'+id);if(!c||!b)return;const f=Math.max(0,Math.min(1,left/of));c.style.strokeDashoffset=1-f;c.style.opacity=f>0?1:0;b.textContent=t;b.parentNode.classList.toggle('soon',left<=5&&of>8)};
 /* rest timer runs from the clock, so it stays right if the phone locks */
 const restLen=()=>S.prog?.rest??90;
-function startRest(){ clearInterval(rt);if(pl.solo||!restLen())return;rest={end:Date.now()+restLen()*1e3,len:restLen()*1e3};rt=setInterval(drawRest,500) }
+function startRest(){ clearInterval(rt);if(pl.solo||!restLen())return;rest={end:Date.now()+restLen()*1e3,len:restLen()*1e3};rt=setInterval(drawRest,500);const n=upNext();say('Rest'+(n&&!/^Set \d/.test(n)?'. Next, '+n:'')) }
 const upNext=()=>{const P=pl.plan[pl.ids[pl.i]],n=nextSet(P);if(n>=0)return`Set ${n+1} of ${P.length}`;const id=pl.ids[pl.i+1];return id?Q(id).name:''};
 function drawRest(){ const el=$('#rest');if(!el||!rest||!pl)return;const s=Math.ceil((rest.end-Date.now())/1e3);if(s<-60){rest=null;clearInterval(rt);el.innerHTML='';return}
   if(!el.firstChild)el.innerHTML=`<div class="rest">${ring('rc',104,'')}<div><p id="rl" style="font-weight:800;font-size:19px"></p><p class="dim sm">Next: ${esc(upNext())}</p><div class="row" style="flex-wrap:nowrap;gap:6px;margin-top:8px"><button data-p="rm" aria-label="15 seconds less">−15</button><button data-p="ra" aria-label="15 seconds more">+15</button><button data-p="rs">Skip</button></div></div></div>`;
+  if(s>0)rest.said=false;else if(!rest.said){rest.said=true;say('Time for '+upNext().toLowerCase())}
   $('#rl').textContent=s>0?'Rest':'Time for your next set';turn('rc',(rest.end-Date.now())/1e3,rest.len/1e3,s>0?clock(s):'Go') }
 dlg.addEventListener('input',e=>{const f=e.target.dataset.pf;if(f&&pl)pl.plan[pl.ids[pl.i]][pl.s].f[f]=e.target.value});
 dlg.addEventListener('click',e=>{ const t=e.target.closest('[data-p]');if(!t||!pl)return;const a=t.dataset.p,v=t.dataset.v,h=Q(pl.ids[pl.i]),P=pl.plan[h.id],x=P[pl.s];
+  if(a==='vo'){try{localStorage.setItem('climb-voice',voice()?'off':'on')}catch(x){}if(!voice())window.speechSynthesis?.cancel();return drawPlay()}
   if(a==='sw'){if(sw){swTick();swOff()}else{x.f.s=0;rest=null;clearInterval(rt);sw={at:Date.now(),s:pl.s,i:pl.i,t:setInterval(swTick,200)}}return drawPlay()}
   if(sw){swTick();swOff()}
   if(a==='up'||a==='dn'){const st=stepBy(h,v),n=num(x.f[v],0);let m=Math.max(0,+(n+(a==='up'?st:-st)).toFixed(2));if(v==='c'){if(m>=60){m-=60;x.f.m=num(x.f.m,0)+1}else if(a==='dn'&&n<st&&num(x.f.m,0)>0){m=60+n-st;x.f.m=num(x.f.m,0)-1}const mi=dlg.querySelector('[data-pf=m]');if(mi)mi.value=x.f.m??''}x.f[v]=m;dlg.querySelector(`[data-pf=${v}]`).value=m;return}
@@ -1145,9 +1154,10 @@ document.addEventListener('visibilitychange',()=>{sync()});
 /* ---------- start ---------- */
 function start(hot){ if(hot?.tab){({tab,cur,setup}=hot);sub=hot.sub||'session';if(!setup.m)setup={sel:[],g:'',q:'',m:'gym'}};render();if(hot?.draft){draft=hot.draft;drawEdit();dlg.showModal()}else if(hot?.lg?.mode==='level'&&Q(hot.lg.id)){lg=hot.lg;drawLevel();dlg.showModal()} }
 function local(){ try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k.startsWith(PRE))S[k.slice(PRE.length)]=JSON.parse(localStorage.getItem(k))}}catch(e){} navigator.storage?.persist?.().catch(()=>{}) }
-function firstRun(){ if(locked()||(hasAcc()&&!M.at)||S.prog?.v>=3)return;if(!live().length)return;const from=today()<Y.start?Y.start:today();
-  if(!yq()&&!S.h_yoga)put('h_yoga',{...mk({name:'Yoga',kind:'amount',n:0,eff:2,g:'Everyday',area:'calm',unit:'min',step:5},from,0),id:'yoga',base:[{from,b:{v:30}}]});
-  put('prog',{hard:'',...S.prog,v:3});if(!dlg.open)render();else stale=true }
+function firstRun(){ if(locked()||(hasAcc()&&!M.at)||S.prog?.v>=4)return;if(!live().length)return;const from=today()<Y.start?Y.start:today();
+  if(!(S.prog?.v>=3)&&!yq()&&!S.h_yoga)put('h_yoga',{...mk({name:'Yoga',kind:'amount',n:0,eff:2,g:'Everyday',area:'calm',unit:'min',step:5},from,0),id:'yoga',base:[{from,b:{v:30}}]});
+  if(!live().some(h=>/journal/i.test(h.name))&&!S.h_journal)put('h_journal',{...mk({name:'Journal',kind:'tick',n:0,eff:1,g:'Everyday',area:'calm'},from,Date.now()),id:'journal'});
+  put('prog',{hard:'',...S.prog,v:4});if(!dlg.open)render();else stale=true }
 async function cloud(){ const slow=setTimeout(()=>{const l=$('#load');if(l)l.textContent='Still trying to reach your saved log. Check your connection.'},10000);
   const [db,user]=await Promise.all([claude.use('db'),claude.use('user')]),id=db&&user&&await user.id();
   if(!id){clearTimeout(slow);const l=$('#load');if(l)l.textContent='Sign in to Claude to use this page. Your log is saved to your account.';return}
