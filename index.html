@@ -152,7 +152,7 @@ details{border-top:1px solid var(--line);border-bottom:1px solid var(--line)}sum
 .cht{position:relative;touch-action:pan-y;margin-top:8px}.cht svg{display:block;width:100%}.cht text{font:500 11px Archivo,Arial,sans-serif;fill:var(--dim)}.rd{min-height:48px;margin-top:12px}.rd b{font-size:24px;font-stretch:115%;font-weight:850;display:block;line-height:1.15}
 .pbt{display:flex;justify-content:space-between;gap:12px;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:10px 0;font-weight:400;align-items:center}.pbt>:last-child{text-align:right;flex:none;max-width:58%}.pbt .big{font-size:18px}.new{background:var(--moon);color:#1d2a22;border-radius:6px;padding:0 7px;font-size:13px;font-weight:750}
 /* sign in */
-.gate{min-height:100dvh;display:grid;align-content:center;gap:10px;padding:calc(24px + env(safe-area-inset-top,0px)) 20px 32px;max-width:440px;margin:auto}.gate .gm{height:190px;overflow:hidden;border-radius:18px;margin-bottom:12px}.gate .gm svg{display:block;width:100%}.gate h1{font-size:36px}.gate form{display:grid;gap:14px;margin-top:10px}.gate #g-m{min-height:1.5em;color:var(--moon)}.gate .go{min-height:54px}
+.gate #me{display:none}.gate{min-height:100dvh;display:grid;align-content:center;gap:10px;padding:calc(24px + env(safe-area-inset-top,0px)) 20px 32px;max-width:440px;margin:auto}.gate .gm{height:190px;overflow:hidden;border-radius:18px;margin-bottom:12px}.gate .gm svg{display:block;width:100%}.gate h1{font-size:36px}.gate .gg{min-height:56px;display:flex;align-items:center;justify-content:center;gap:12px;background:#fff;color:#1f1f1f;border-color:#fff;font-size:17px}.gate #g-m{min-height:1.5em;color:var(--moon)}
 </style>
 </head>
 <body>
@@ -437,7 +437,7 @@ function vWork(){ const T=today(),fut=cur>T,all=live().filter(gymOf),W=habits().
 ${sub==='mine'?`<button class="go" data-a="new" style="width:100%">Add an exercise</button>${zero(all)}${items(all)||'<p class="dim" style="padding:20px 0">No exercises yet.</p>'}`
 :sub==='week'?vWeek():(({S:L,A})=>`${sessCard(cur,fut,1)}${fut&&W.length?`<p class="dim sm">You can log these from ${nice(cur)}.</p>`:''}${L.map(h=>qrow(h,fut)).join('')}${A.length?`<h2 style="font-size:21px;margin:26px 0 2px">Alongside your plan</h2>${A.map(h=>qrow(h,fut)).join('')}`:''}${W.length?'':`<h3 style="font-size:21px;margin:10px 0 14px">${all.length?'Nothing left for this day. Rest up.':'Build your workout'}</h3>${all.length?'':'<div class="row"><button class="go" data-a="sub" data-v="week">See the weekly plan</button><button data-a="new">Add an exercise</button></div>'}`}`)(gymDay(cur))}</div>${sub==='mine'?retired(gymOf):''}` }
 function vSet(){ const P=Y;return `<div class="pad" style="padding-top:calc(24px + env(safe-area-inset-top,0px))"><div class="row sp"><h1 style="font-size:36px">Settings</h1><button data-a="tab" data-v="year">Back to ${YEAR}</button></div></div>
-${hasAcc()?`<div class="pad"><h2>Account</h2><p class="dim" style="margin-bottom:12px" id="acst" role="status">${accText()}</p><div class="row"><button data-a="syncnow">Save now</button><button data-a="signout">Sign out</button></div></div>`:''}
+${hasAcc()?`<div class="pad"><h2>Account</h2><p class="dim" style="margin-bottom:12px" id="acst" role="status">${accText()}</p>${auth?.email?`<p class="dim" style="margin-bottom:12px">Signed in as ${esc(auth.email)}.</p>`:''}<div class="row"><button data-a="syncnow">Save now</button><button data-a="signout">Sign out</button></div></div>`:''}
 <div class="pad"><h2>Hard mode</h2><p class="dim" style="margin-bottom:12px">Off: half the day's minimums keeps your streak. On: you need all of them, and each one you miss costs 5 XP. Skipped quests never count against you.</p><button data-a="hard" role="switch" aria-checked="${!!P.hard}">${P.hard?'Hard mode is on':'Turn on hard mode'}</button></div>
 <div class="pad"><h2>Rest between sets</h2><div class="seg">${[[0,"Off"],[60,"1:00"],[90,"1:30"],[120,"2:00"],[180,"3:00"]].map(([v,l])=>`<button data-a="rest" data-v="${v}" aria-pressed="${restLen()===v}">${l}</button>`).join("")}</div></div>
 <div class="pad"><h2>Backup</h2><p class="dim" style="margin-bottom:12px">${remote?'Your log is saved privately with this page.':hasAcc()?'Your log is saved to your account. A backup is a second copy.':'Your log is saved only in this browser on this device, so copy a backup now and then.'} A backup also moves your log to another device or copy.</p><div class="row"><button class="go" data-a="savef">Save backup file</button><button data-a="backup">Copy backup</button><button data-a="restore">Restore</button></div></div>
@@ -690,7 +690,7 @@ const ACT={
  hard(){put('prog',{...S.prog,hard:Y.hard?'':today()});render()},
  backup(){put('prog',{...S.prog,bk:today()});sheet('Backup','Copy this and keep it somewhere safe, such as Notes.',JSON.stringify({app:'long-climb',v:2,saved:today(),data:S}),'copy','Copy backup')},
  restore(){sheet('Restore','Paste a backup here. It replaces everything in this copy.','','load','Restore backup')},
- async syncnow(){await sync();toast(accText());render()}, signout(){signOut()},
+ google(){google().catch(()=>{gateMsg='Sign-in could not start. Please try again.';render()})}, async syncnow(){await sync();toast(accText());render()}, signout(){signOut()},
  wipe(){if(arm!=='wipe'){arm='wipe';return render()}arm='';Object.keys(S).forEach(k=>put(k,null));setup={sel:[],g:'',q:'',m:'gym'};tab='today';render();scrollTo(0,0)}};
 function swap(id,n){const g=gymOf(Q(id)),L=live().filter(h=>gymOf(h)===g),i=L.findIndex(h=>h.id===id),j=i+n;if(!L[j])return;[L[i],L[j]]=[L[j],L[i]];L.forEach((h,o)=>{if(h.o!==o)put('h_'+h.id,{...copy(h),o})});render()}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||b.disabled)return;flushNote();ACT[b.dataset.a](b.dataset.v)});
@@ -700,11 +700,11 @@ app.addEventListener('focusout',e=>{if(e.target.id==='note')flushNote()});
 let seen=today();function roll(){const t=today();if(t!==seen){flushNote();if(cur===clampDay(seen))cur=clampDay(t);seen=t;if(!dlg.open)render()}}
 document.addEventListener('visibilitychange',()=>document.hidden?flushNote():roll());setInterval(roll,60000);
 
-/* ---------- account: one password-protected copy of the log, in Firebase ----------
-   Fill in CLOUD to turn it on. These two values identify the project and are not secrets:
+/* ---------- account: one private copy of the log, in Firebase, opened with Google sign-in ----------
+   Fill in CLOUD to turn it on. These values identify the project and are not secrets:
    firestore.rules is what keeps everyone else out. The phone keeps its own copy, so logging works offline.
    Each item is stored as {v: JSON, or '' if deleted, t: when it changed, s: when the server saved it}. */
-const CLOUD={projectId:'',apiKey:''};
+const CLOUD={projectId:'long-climb',apiKey:'AIzaSyANYLaFSxCzFULVRt2dvQLG1RVCBpCT3cY',google:'640136752098-l2vdtfafs573171e7kjpu6sstev5lhfa.apps.googleusercontent.com'};
 const AK='climb-auth',MK='climb-sync',hasAcc=()=>!!CLOUD.apiKey&&!remote&&!plain,read=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}},keep=(k,v)=>{try{v?localStorage.setItem(k,JSON.stringify(v)):localStorage.removeItem(k)}catch(e){warn()}};
 let auth=read(AK,null),M=read(MK,{since:'',t:{},dirty:{}}),idt=null,going=null,again=false,st2='',stale=false,gateMsg='',ft=0;
 const locked=()=>hasAcc()&&!auth,unsaved=()=>Object.keys(M.dirty).length;
@@ -729,15 +729,23 @@ async function pushAll(){ const K=Object.keys(M.dirty);for(let i=0;i<K.length;i+
 function sync(){ if(!hasAcc()||!auth)return Promise.resolve();if(going){again=true;return going}
   return going=(async()=>{try{do{again=false;await pull();await pushAll()}while(again);M.at=Date.now();keep(MK,M);st2=''}catch(e){st2=e.code===403?'refused':e.code===429?'busy':'offline'}finally{going=null;const el=$('#acst');if(el)el.textContent=accText()}})() }
 const accText=()=>{const n=unsaved();return st2==='refused'?'The account refused this save. Your log is safe on this device.':n?`${n} change${n===1?'':'s'} waiting to be saved${st2?'. It will try again when you are online':''}.`:M.at?'Everything is saved. Last checked '+new Date(M.at).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})+'.':'Not saved yet.'};
-const why=e=>/INVALID_LOGIN|INVALID_PASSWORD|EMAIL_NOT_FOUND|INVALID_EMAIL/.test(e.message)?'That email or password is not right.':/TOO_MANY/.test(e.message)?'Too many attempts. Wait a few minutes and try again.':/DISABLED|OPERATION_NOT/.test(e.message)?'Sign-in is switched off for this account.':e.code===403?'This account is not allowed to open this log.':e.code?'Sign-in did not work ('+e.message.slice(0,60)+').':'You need to be online to sign in.';
-function vGate(){ return `<div class="gate"><div class="gm">${mountain(1)}</div><h1>The long climb</h1><p class="dim">This is a private log. Sign in to open it.</p><form id="gf"><label>Email<input id="g-e" type="email" autocomplete="username" autocapitalize="off" required value="${esc(read('climb-email','')||'')}"></label><label>Password<input id="g-p" type="password" autocomplete="current-password" required></label><p id="g-m" role="alert">${esc(gateMsg)}</p><button class="go">Sign in</button><button type="button" class="txt" id="g-f">Forgot password</button></form></div>` }
-app.addEventListener('submit',async e=>{ if(e.target.id!=='gf')return;e.preventDefault();const b=e.target.querySelector('.go'),m=$('#g-m'),email=$('#g-e').value.trim(),password=$('#g-p').value;b.disabled=true;b.textContent='Signing in';m.textContent='';
-  try{const j=await call(idUrl('signInWithPassword'),{email,password,returnSecureToken:true});auth={uid:j.localId,r:j.refreshToken};idt={v:j.idToken,exp:Date.now()+j.expiresIn*1e3};
-    if(M.uid!==auth.uid){M={uid:auth.uid,since:'',t:{},dirty:{}};for(const k in S)M.dirty[k]=1}
-    await pull();for(const k in M.dirty)M.t[k]??=Date.now();keep(MK,M);keep(AK,auth);keep('climb-email',email);gateMsg='';tab='today';cur=clampDay(today());render();scrollTo(0,0);await sync();toast(st2?'Signed in. Your log will save when it can.':'Signed in. Your log is saved.')}
-  catch(x){auth=idt=null;b.disabled=false;b.textContent='Sign in';if($('#g-m'))$('#g-m').textContent=why(x)} });
-app.addEventListener('click',async e=>{ if(e.target.id!=='g-f')return;const email=$('#g-e').value.trim(),m=$('#g-m');if(!email){m.textContent='Enter your email first.';return}
-  try{await call(idUrl('sendOobCode'),{requestType:'PASSWORD_RESET',email});m.textContent='If that email has an account, a reset link is on its way.'}catch(x){m.textContent=x.code?'That did not work. Check the email.':'You need to be online to do that.'} });
+const why=e=>e.code===403?'That Google account is not allowed to open this log.':e.code?'Sign-in did not work ('+e.message.slice(0,60)+').':'You need to be online to sign in.';
+let entering=false;
+function vGate(){ return `<div class="gate"><div class="gm">${mountain(.62)}</div><h1>The long climb</h1><p class="dim">This is a private log. Sign in to open it.</p><p id="g-m" role="alert">${esc(gateMsg)}</p><button class="gg" data-a="google" ${entering?'disabled':''}><svg viewBox="0 0 48 48" width="22" height="22" aria-hidden="true"><path fill="#4285f4" d="M46 24.5c0-1.6-.1-3.1-.4-4.5H24v8.5h12.4c-.5 2.8-2.1 5.2-4.6 6.8v5.6h7.4c4.3-4 6.8-9.8 6.8-16.4z"/><path fill="#34a853" d="M24 47c6.200 0 11.400-2 15.200-5.600l-7.400-5.600c-2 1.400-4.700 2.200-7.800 2.200-6 0-11-4-12.800-9.500H3.600v5.900C7.400 42 15.100 47 24 47z"/><path fill="#fbbc05" d="M11.200 28.500c-.5-1.400-.7-2.900-.7-4.500s.3-3.100.7-4.500v-5.900H3.600C2 16.700 1 20.200 1 24s1 7.300 2.600 10.400z"/><path fill="#ea4335" d="M24 10c3.400 0 6.400 1.200 8.800 3.400l6.500-6.500C35.400 3.200 30.200 1 24 1 15.100 1 7.400 6 3.600 13.600l7.600 5.900C13 14 18 10 24 10z"/></svg>${entering?'Signing in':'Sign in with Google'}</button></div>` }
+/* A full-page trip to Google and back, which also works from a Home Screen icon.
+   Google returns a signed token; state and nonce tie it to the request made here. */
+const back=()=>new URL('./',location.href).href.split(/[?#]/)[0],rnd=()=>[...crypto.getRandomValues(new Uint8Array(24))].map(b=>b.toString(16).padStart(2,'0')).join('');
+async function google(){ const raw=rnd(),state=rnd(),d=new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(raw))),nonce=[...d].map(b=>b.toString(16).padStart(2,'0')).join('');keep('climb-go',{raw,state,at:Date.now()});
+  location.assign('https://accounts.google.com/o/oauth2/v2/auth?'+new URLSearchParams({client_id:CLOUD.google,redirect_uri:back(),response_type:'id_token',scope:'openid email',nonce,state,prompt:'select_account'})) }
+async function returned(){ const q=new URLSearchParams(location.hash.slice(1)),id=q.get('id_token'),bad=q.get('error');if(!id&&!bad)return false;const go=read('climb-go',null);keep('climb-go',null);history.replaceState(null,'',back());
+  if(!hasAcc()||auth)return false;
+  if(bad||!go||go.state!==q.get('state')||Date.now()-go.at>9e5){entering=false;gateMsg=bad==='access_denied'?'Sign-in was cancelled.':'That sign-in did not finish. Please try again.';render();return true}
+  entering=true;gateMsg='';render();
+  try{const j=await call(idUrl('signInWithIdp'),{postBody:new URLSearchParams({id_token:id,providerId:'google.com',nonce:go.raw}).toString(),requestUri:location.origin,returnSecureToken:true});if(!j.idToken)throw Object.assign(new Error(j.errorMessage||'no session'),{code:400});
+    auth={uid:j.localId,r:j.refreshToken,email:j.email};idt={v:j.idToken,exp:Date.now()+j.expiresIn*1e3};if(M.uid!==auth.uid){M={uid:auth.uid,since:'',t:{},dirty:{}};for(const k in S)M.dirty[k]=1}
+    await pull();for(const k in M.dirty)M.t[k]??=Date.now();keep(MK,M);keep(AK,auth);entering=false;tab='today';cur=clampDay(today());render();scrollTo(0,0);await sync();toast(st2?'Signed in. Your log will save when it can.':'Signed in. Your log is saved.')}
+  catch(x){auth=idt=null;entering=false;gateMsg=why(x);render()}
+  return true }
 async function signOut(){ await sync();if(unsaved())return toast('Not signed out. Some changes are not saved yet, so connect and try again.');
   for(const k of Object.keys(S))store(k,null);keep(AK,null);keep(MK,null);auth=idt=null;M={since:'',t:{},dirty:{}};gateMsg='';tab='today';render();scrollTo(0,0) }
 addEventListener('online',()=>sync());setInterval(()=>{if(!document.hidden)sync()},12e4);
@@ -755,7 +763,7 @@ async function cloud(){ const slow=setTimeout(()=>{const l=$('#load');if(l)l.tex
     if(!up){up=true;remote={doc:k=>col.doc(k)};start(hot)}else if(ch&&!dlg.open&&document.activeElement?.id!=='note')render() },
    ()=>{clearTimeout(slow);if(!up){const l=$('#load');if(l)l.textContent='Your saved log could not be opened. Close this page and open it again.'}else toast('Lost connection to your saved log. Reopen the page.')}) }
 const h=window.claude?.hot;h?.snapshot?.(()=>{if(draft&&$('#ef'))readEdit();if(lg?.mode==='level'&&$('#vf')){lg.f=readF($('#v-best')||$('#vf'));if($('#v-min')){lg.m=readF($('#v-min'));lg.sets=$('#n-sets')?.value}}flushNote();return{tab,cur,sub,setup,draft,lg}});
-if(window.claude?.use)cloud();else{local();start();sync()}
+if(window.claude?.use)cloud();else{local();entering=hasAcc()&&!auth&&/[#&]id_token=/.test(location.hash);start();returned().then(r=>{if(!r)sync()})}
 }
 </script>
 <script>if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{})</script>

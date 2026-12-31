@@ -27,6 +27,6 @@ exercise library is the `LIB` list, the weekly plan is the `PLAN` list. For a ne
 
 ## Private account (Firebase)
 
-Off until `CLOUD` in `index.html` has a `projectId` and `apiKey`. These two values are public identifiers, not secrets. Access is controlled by `firestore.rules`, which allows one account only. Never put a password in this repository.
+The site opens on a Google sign-in screen. The values in `CLOUD` in `index.html` are public identifiers, not secrets. Access is controlled by the rules in the Firebase console, which allow the owner's Google account only (`firestore.rules` is a copy without the address).
 
-Once on, the site opens on a sign-in screen, each device keeps its own copy for offline use, and changes sync when online.
+Each device keeps its own copy for offline use, and changes sync when online. The address below must stay in the Google web client's authorised redirect URIs: `https://longclimb.jedhunt.co.uk/`
