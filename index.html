@@ -742,6 +742,8 @@ dlg.addEventListener('submit',async e=>{ if(e.target.id==='fm'){e.preventDefault
 dlg.addEventListener('click',e=>{const b=e.target.closest('[data-f1]');if(b)addBook(find.L[+b.dataset.f1])});
 /* a list is {app:'long-climb-books', books:[[cover, title, author, percent, minutes], ...]}; importing again only moves progress forward */
 function importBooks(txt){ let j;try{j=JSON.parse(txt);if(j.app!=='long-climb-books'||!Array.isArray(j.books))throw 0}catch(e){return toast('That does not look like a book list.')}
+  /* {lengths: true} only fills in how long each book is */
+  if(j.lengths){let up=0;for(const [c,,,,n] of j.books){const k='b_'+String(c||'').replace(/[^A-Za-z0-9]/g,'').slice(0,20),b=S[k];if(b&&b.k==='audio'&&+n>0&&b.n!==Math.round(+n)){put(k,{...copy(b),n:Math.round(+n)});up++}}dlg.close();render();return toast(up?`${up} book length${up===1?'':'s'} updated`:'Every length is already right')}
   let add=0,up=0;for(const [c,t,a,p,n] of j.books){const id=String(c||'').replace(/[^A-Za-z0-9]/g,'').slice(0,20)||slug(String(t)+a);if(!t)continue;const old=S['b_'+id],pc=Math.max(0,Math.min(100,+p||0)),fin=pc>=98;
     if(old){if(old.k==='audio'&&pc>(old.p||0)&&!(old.ig!=null&&(Math.abs(pc-old.ig)<.5||fin&&old.ig>=98))){putB({...copy(old),p:pc,...(fin&&old.s!=='done'?{s:'done',end:today()}:{})});up++}continue}
     putB({id,t:String(t).slice(0,160),a:String(a||'').slice(0,120),c:c?'a:'+c:'',k:'audio',n:Math.round(+n||0),p:pc,s:fin?'done':pc>0?'part':'want',note:'',log:{}});add++}
