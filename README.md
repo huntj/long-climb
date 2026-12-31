@@ -24,3 +24,9 @@ Replace the old `index.html` in your repository with the new one. Quests on your
 
 Everything is in `index.html`: colours are at the top of the style block, and the
 exercise library is the `LIB` list, the weekly plan is the `PLAN` list. For a new year, change `YEAR`.
+
+## Private account (Firebase)
+
+Off until `CLOUD` in `index.html` has a `projectId` and `apiKey`. These two values are public identifiers, not secrets. Access is controlled by `firestore.rules`, which allows one account only. Never put a password in this repository.
+
+Once on, the site opens on a sign-in screen, each device keeps its own copy for offline use, and changes sync when online.

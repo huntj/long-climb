@@ -151,6 +151,8 @@ details{border-top:1px solid var(--line);border-bottom:1px solid var(--line)}sum
 .spk{display:grid;grid-template-columns:minmax(0,1fr) 96px;gap:14px;align-items:center;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:12px 0;font-weight:400}.spk svg{width:96px;height:40px}
 .cht{position:relative;touch-action:pan-y;margin-top:8px}.cht svg{display:block;width:100%}.cht text{font:500 11px Archivo,Arial,sans-serif;fill:var(--dim)}.rd{min-height:48px;margin-top:12px}.rd b{font-size:24px;font-stretch:115%;font-weight:850;display:block;line-height:1.15}
 .pbt{display:flex;justify-content:space-between;gap:12px;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:10px 0;font-weight:400;align-items:center}.pbt>:last-child{text-align:right;flex:none;max-width:58%}.pbt .big{font-size:18px}.new{background:var(--moon);color:#1d2a22;border-radius:6px;padding:0 7px;font-size:13px;font-weight:750}
+/* sign in */
+.gate{min-height:100dvh;display:grid;align-content:center;gap:10px;padding:calc(24px + env(safe-area-inset-top,0px)) 20px 32px;max-width:440px;margin:auto}.gate .gm{height:190px;overflow:hidden;border-radius:18px;margin-bottom:12px}.gate .gm svg{display:block;width:100%}.gate h1{font-size:36px}.gate form{display:grid;gap:14px;margin-top:10px}.gate #g-m{min-height:1.5em;color:var(--moon)}.gate .go{min-height:54px}
 </style>
 </head>
 <body>
@@ -178,7 +180,8 @@ const nice=k=>D(k).toLocaleDateString('en-GB',{weekday:'long',day:'numeric',mont
    On your own site it lives in this browser; inside Claude it uses the page's private store. */
 const S={},PRE='climb:',busy={};let remote=null,saveFail=false;
 function put(k,v){ if(v===null)delete S[k];else S[k]=v;
-  if(remote)push(k);else try{v===null?localStorage.removeItem(PRE+k):localStorage.setItem(PRE+k,JSON.stringify(v))}catch(e){warn()} }
+  if(remote)push(k);else try{v===null?localStorage.removeItem(PRE+k):localStorage.setItem(PRE+k,JSON.stringify(v))}catch(e){warn()}
+  if(!remote)mark(k) }
 async function push(k){ if(busy[k]){busy[k]=2;return} busy[k]=1;
   for(let tries=0;;){ busy[k]=1;
     try{S[k]?await remote.doc(k).set(JSON.parse(JSON.stringify(S[k]))):await remote.doc(k).delete();tries=0}
@@ -347,10 +350,10 @@ function sessCard(k,fut,full){ const {S:L}=gymDay(k);if(!L.length)return'';const
   if(full)return fut?'':`<button class="${all?'':'go'}" data-a="play" style="width:100%;min-height:56px;margin-bottom:8px">${all?'All done. Review session':n?`Carry on, ${n} of ${L.length} logged`:'Start session'}</button>`;
   return `<div class="sess">${ART.gym()}<h3>${esc(split(k)||'Workout')}</h3><p>${fut?`${L.length} exercise${L.length===1?'':'s'}`:all?'All done. Good work.':`${n} of ${L.length} exercises logged`}</p>${`<div class="row">${fut?'':`<button class="${all?'':'go'}" data-a="play">${all?'Review session':n?'Carry on':'Start session'}</button>`}<button data-a="work">See exercises</button></div>`}</div>` }
 function vToday(){ const T=today(),n=diff(Y.start,cur)+1,t=totals(),fut=cur>T,H=habits().filter(h=>!gymOf(h)&&shown(h,cur)),d=day(cur),o=H.filter(h=>owed(h,cur)),any=live().some(h=>!gymOf(h));
-  const logged=Object.keys(S).filter(k=>k.startsWith('d_')&&Object.keys(S[k].log).length).length,bk=S.prog?.bk,remind=!remote&&cur===T&&logged>=7&&(!bk||diff(bk,T)>=14);
+  const logged=Object.keys(S).filter(k=>k.startsWith('d_')&&Object.keys(S[k].log).length).length,bk=S.prog?.bk,late=hasAcc()&&unsaved()&&(st2==='refused'||Date.now()-(M.at||0)>864e5),remind=!remote&&!hasAcc()&&cur===T&&logged>=7&&(!bk||diff(bk,T)>=14);
   return `<div class="th"><div class="mt">${smallMt(n/Y.len)}</div><h1>${cur===T?'Today':D(cur).toLocaleDateString('en-GB',{day:'numeric',month:'long'})}</h1><p style="margin-top:4px">${cur===T?nice(cur):D(cur).toLocaleDateString('en-GB',{weekday:'long'})}<br>Day ${n} of ${Y.len}</p>
 <div class="st"><div><b>${t.run}</b><span>day streak</span></div><div><b>${t.lv}</b><span>level</span></div><div><b>${t.xp.toLocaleString('en-GB')}</b><span>XP</span></div></div>${strip()}</div>
-<div class="pad" style="padding-top:16px">${cur!==T&&T>=Y.start&&T<=Y.end?'<button data-a="tab" data-v="today" style="width:100%;margin-bottom:12px">Back to today</button>':''}${plain&&live().length?`<div class="tip"><span>This is the http copy of the app. Before switching to the https address, copy a backup to restore there.</span><button data-a="backup">Copy</button></div>`:remind?`<div class="tip"><span>Your log lives only on this phone. Save a copy.</span><button data-a="savef">Back up</button></div>`:''}
+<div class="pad" style="padding-top:16px">${cur!==T&&T>=Y.start&&T<=Y.end?'<button data-a="tab" data-v="today" style="width:100%;margin-bottom:12px">Back to today</button>':''}${late?`<div class="tip"><span>Some changes are not saved to your account yet. They are safe on this device.</span><button data-a="syncnow">Try now</button></div>`:''}${plain&&live().length?`<div class="tip"><span>This is the http copy of the app. Before switching to the https address, copy a backup to restore there.</span><button data-a="backup">Copy</button></div>`:remind?`<div class="tip"><span>Your log lives only on this phone. Save a copy.</span><button data-a="savef">Back up</button></div>`:''}
 ${sessCard(cur,fut)}<div class="row sp" style="margin-top:14px"><h2 style="font-size:22px">Quests${o.length&&!fut?` <span class="dim" style="font-size:16px;font-weight:600;font-stretch:100%">${o.filter(h=>isDone(h,cur)).length} of ${o.length} done</span>`:''}</h2><button class="txt" data-a="tab" data-v="quests" style="padding:8px 0">Edit</button></div>
 ${fut&&H.length?`<p class="dim sm">You can log these from ${nice(cur)}.</p>`:''}${H.map(h=>qrow(h,fut)).join('')||`<div style="padding:12px 0 18px"><p class="dim" style="margin-bottom:12px">${any?'No quests due on this day.':'No quests yet. Add something you want to do every day.'}</p>${any?'':'<button class="go" data-a="new">Add a quest</button>'}</div>`}</div>
 <div class="pad"><h2>Trail notes</h2>${fut?'':`<div class="moods" role="group" aria-label="Mood">${MOODS.map((m,i)=>`<button data-a="mood" data-v="${i+1}" aria-pressed="${d.mood===i+1}">${m}</button>`).join('')}</div>`}
@@ -434,13 +437,15 @@ function vWork(){ const T=today(),fut=cur>T,all=live().filter(gymOf),W=habits().
 ${sub==='mine'?`<button class="go" data-a="new" style="width:100%">Add an exercise</button>${zero(all)}${items(all)||'<p class="dim" style="padding:20px 0">No exercises yet.</p>'}`
 :sub==='week'?vWeek():(({S:L,A})=>`${sessCard(cur,fut,1)}${fut&&W.length?`<p class="dim sm">You can log these from ${nice(cur)}.</p>`:''}${L.map(h=>qrow(h,fut)).join('')}${A.length?`<h2 style="font-size:21px;margin:26px 0 2px">Alongside your plan</h2>${A.map(h=>qrow(h,fut)).join('')}`:''}${W.length?'':`<h3 style="font-size:21px;margin:10px 0 14px">${all.length?'Nothing left for this day. Rest up.':'Build your workout'}</h3>${all.length?'':'<div class="row"><button class="go" data-a="sub" data-v="week">See the weekly plan</button><button data-a="new">Add an exercise</button></div>'}`}`)(gymDay(cur))}</div>${sub==='mine'?retired(gymOf):''}` }
 function vSet(){ const P=Y;return `<div class="pad" style="padding-top:calc(24px + env(safe-area-inset-top,0px))"><div class="row sp"><h1 style="font-size:36px">Settings</h1><button data-a="tab" data-v="year">Back to ${YEAR}</button></div></div>
+${hasAcc()?`<div class="pad"><h2>Account</h2><p class="dim" style="margin-bottom:12px" id="acst" role="status">${accText()}</p><div class="row"><button data-a="syncnow">Save now</button><button data-a="signout">Sign out</button></div></div>`:''}
 <div class="pad"><h2>Hard mode</h2><p class="dim" style="margin-bottom:12px">Off: half the day's minimums keeps your streak. On: you need all of them, and each one you miss costs 5 XP. Skipped quests never count against you.</p><button data-a="hard" role="switch" aria-checked="${!!P.hard}">${P.hard?'Hard mode is on':'Turn on hard mode'}</button></div>
 <div class="pad"><h2>Rest between sets</h2><div class="seg">${[[0,"Off"],[60,"1:00"],[90,"1:30"],[120,"2:00"],[180,"3:00"]].map(([v,l])=>`<button data-a="rest" data-v="${v}" aria-pressed="${restLen()===v}">${l}</button>`).join("")}</div></div>
-<div class="pad"><h2>Backup</h2><p class="dim" style="margin-bottom:12px">${remote?'Your log is saved privately with this page.':'Your log is saved only in this browser on this device, so copy a backup now and then.'} A backup also moves your log to another device or copy.</p><div class="row"><button class="go" data-a="savef">Save backup file</button><button data-a="backup">Copy backup</button><button data-a="restore">Restore</button></div></div>
+<div class="pad"><h2>Backup</h2><p class="dim" style="margin-bottom:12px">${remote?'Your log is saved privately with this page.':hasAcc()?'Your log is saved to your account. A backup is a second copy.':'Your log is saved only in this browser on this device, so copy a backup now and then.'} A backup also moves your log to another device or copy.</p><div class="row"><button class="go" data-a="savef">Save backup file</button><button data-a="backup">Copy backup</button><button data-a="restore">Restore</button></div></div>
 <div class="pad"><h2>Back to level 0</h2><p class="dim" style="margin-bottom:12px">Clears every minimum and level so you can find your baselines again. Your quests, logs and notes stay.</p><button data-a="zero">${arm==='zero'?'Tap again to reset levels':'Reset all levels'}</button></div>
-<div class="pad"><h2>Start over</h2><p class="dim" style="margin-bottom:12px">Removes every quest, tick and note. Copy a backup first.</p><div class="row"><button class="txt" data-a="wipe">${arm==='wipe'?'Tap again to erase everything':'Erase everything'}</button></div></div>` }
+<div class="pad"><h2>Start over</h2><p class="dim" style="margin-bottom:12px">Removes every quest, tick and note${hasAcc()?', from your account too':''}. Copy a backup first.</p><div class="row"><button class="txt" data-a="wipe">${arm==='wipe'?'Tap again to erase everything':'Erase everything'}</button></div></div>` }
 const TABS=[['today','Today','M3 20l6-11 4 6 2-3 6 8z'],['work','Workout','M3 10v4M6 7v10M18 7v10M21 10v4M6 12h12'],['+','Add a quest','M12 5v14M5 12h14'],['prog','Progress','M5 20v-7M12 20V5M19 20v-10'],['year','Year','M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z']];
-function render(){ const f=document.activeElement,fk=f?.dataset?.a&&app.contains(f)?`[data-a="${f.dataset.a}"][data-v="${f.dataset.v||''}"]`:0;
+function render(){ if(locked()){nav.hidden=true;app.innerHTML=vGate();return}
+  const f=document.activeElement,fk=f?.dataset?.a&&app.contains(f)?`[data-a="${f.dataset.a}"][data-v="${f.dataset.v||''}"]`:0;
   if(f?.id==='note'&&tab==='today')flushNote();
   nav.hidden=false;
   app.innerHTML={year:vYear,pick:vPick,today:vToday,prog:vProg,work:vWork,quests:vQuests,set:vSet}[tab]();
@@ -644,7 +649,7 @@ dlg.addEventListener('submit',e=>{ e.preventDefault();
   let base=[{from,b:nb}];if(old&&old.kind===K){base=old.base;const l=base.at(-1);if(JSON.stringify(l.b)!==JSON.stringify(nb)){const at=T<base[0].from?base[0].from:T;if(l.from>=at)l.b=nb;else base.push({from:at,b:nb,adj:T})}}
   const id=d.id||uid(),out={id,name,area:d.area,kind:K,base,unit:K==='amount'?String(d.unit||'').trim():'',step:num(d.step,1)||1,note:String(d.note||'').trim(),eff:d.eff,from,o:old?old.o:Date.now(),sch};out.gym=!!d.gym;if(d.gym){out.grp=d.grp;const rx=String(d.rx||'').trim();if(rx){out.rx=rx;const t=parseInt(rx);if(t>0&&t<21)out.tgt=t}}if(old?.end)out.end=old.end;if(K==='run'&&(old?.pace||d.pace))out.pace=old?.pace||d.pace;put('h_'+id,out);
   dlg.close();if(!old){tab=out.gym?'work':'today';if(out.gym)sub=shown(out,cur)?'session':'mine';scrollTo(0,0)}render();toast(old?'Quest saved':`${name} added`) });
-dlg.addEventListener('close',()=>{if(dlg.open)return;endPlay();draft=lg=hv=ch=null;dlg.className='';dlg.innerHTML=''});
+dlg.addEventListener('close',()=>{if(dlg.open)return;endPlay();draft=lg=hv=ch=null;dlg.className='';dlg.innerHTML='';if(stale){stale=false;render()}});
 function sheet(title,text,val,act,label){dlg.innerHTML=`<div class="row sp"><h2 id="dt">${title}</h2><button class="txt" data-e="close">Close</button></div><p class="dim" style="margin:8px 0 12px">${text}</p><textarea id="bk" rows="8" aria-label="Backup text" ${act==='copy'?'readonly':''}></textarea>${act==='load'?'<label style="margin-top:10px">Or choose a backup file<input type="file" id="bf" accept=".txt,.json,text/plain,application/json"></label>':''}<button class="go" data-e="${act}" style="width:100%;margin-top:12px">${label}</button>`;$('#bk').value=val;dlg.showModal()}
 const dump=()=>JSON.stringify({app:'long-climb',v:2,saved:today(),data:S});
 const plain=location.protocol==='http:'&&location.hostname.includes('.');
@@ -685,6 +690,7 @@ const ACT={
  hard(){put('prog',{...S.prog,hard:Y.hard?'':today()});render()},
  backup(){put('prog',{...S.prog,bk:today()});sheet('Backup','Copy this and keep it somewhere safe, such as Notes.',JSON.stringify({app:'long-climb',v:2,saved:today(),data:S}),'copy','Copy backup')},
  restore(){sheet('Restore','Paste a backup here. It replaces everything in this copy.','','load','Restore backup')},
+ async syncnow(){await sync();toast(accText());render()}, signout(){signOut()},
  wipe(){if(arm!=='wipe'){arm='wipe';return render()}arm='';Object.keys(S).forEach(k=>put(k,null));setup={sel:[],g:'',q:'',m:'gym'};tab='today';render();scrollTo(0,0)}};
 function swap(id,n){const g=gymOf(Q(id)),L=live().filter(h=>gymOf(h)===g),i=L.findIndex(h=>h.id===id),j=i+n;if(!L[j])return;[L[i],L[j]]=[L[j],L[i]];L.forEach((h,o)=>{if(h.o!==o)put('h_'+h.id,{...copy(h),o})});render()}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||b.disabled)return;flushNote();ACT[b.dataset.a](b.dataset.v)});
@@ -693,6 +699,49 @@ app.addEventListener('focusout',e=>{if(e.target.id==='note')flushNote()});
 /* a page left open overnight moves on to the new day */
 let seen=today();function roll(){const t=today();if(t!==seen){flushNote();if(cur===clampDay(seen))cur=clampDay(t);seen=t;if(!dlg.open)render()}}
 document.addEventListener('visibilitychange',()=>document.hidden?flushNote():roll());setInterval(roll,60000);
+
+/* ---------- account: one password-protected copy of the log, in Firebase ----------
+   Fill in CLOUD to turn it on. These two values identify the project and are not secrets:
+   firestore.rules is what keeps everyone else out. The phone keeps its own copy, so logging works offline.
+   Each item is stored as {v: JSON, or '' if deleted, t: when it changed, s: when the server saved it}. */
+const CLOUD={projectId:'',apiKey:''};
+const AK='climb-auth',MK='climb-sync',hasAcc=()=>!!CLOUD.apiKey&&!remote&&!plain,read=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}},keep=(k,v)=>{try{v?localStorage.setItem(k,JSON.stringify(v)):localStorage.removeItem(k)}catch(e){warn()}};
+let auth=read(AK,null),M=read(MK,{since:'',t:{},dirty:{}}),idt=null,going=null,again=false,st2='',stale=false,gateMsg='',ft=0;
+const locked=()=>hasAcc()&&!auth,unsaved=()=>Object.keys(M.dirty).length;
+function mark(k){ if(!hasAcc())return;M.t[k]=Math.max(Date.now(),(M.t[k]||0)+1);M.dirty[k]=1;keep(MK,M);clearTimeout(ft);ft=setTimeout(sync,1200) }
+async function call(url,body,token){ const form=typeof body==='string',r=await fetch(url,{method:'POST',headers:{'Content-Type':form?'application/x-www-form-urlencoded':'application/json',...(token?{Authorization:'Bearer '+token}:{})},body:form?body:JSON.stringify(body)}),j=await r.json().catch(()=>({}));
+  if(!r.ok){const e=new Error((Array.isArray(j)?j[0]:j)?.error?.message||'HTTP '+r.status);e.code=r.status;throw e}return j }
+const idUrl=m=>`https://identitytoolkit.googleapis.com/v1/accounts:${m}?key=${CLOUD.apiKey}`;
+async function token(){ if(idt&&idt.exp>Date.now()+6e4)return idt.v;
+  try{const j=await call(`https://securetoken.googleapis.com/v1/token?key=${CLOUD.apiKey}`,'grant_type=refresh_token&refresh_token='+encodeURIComponent(auth.r));auth={...auth,r:j.refresh_token};keep(AK,auth);idt={v:j.id_token,exp:Date.now()+j.expires_in*1e3};return idt.v}
+  catch(e){if(/TOKEN_EXPIRED|USER_DISABLED|USER_NOT_FOUND|INVALID_REFRESH_TOKEN/.test(e.message)){keep(AK,null);auth=idt=null;gateMsg='Please sign in again. Anything not yet saved is still on this device.';if(dlg.open)shut();render()}throw e} }
+const root=()=>`projects/${CLOUD.projectId}/databases/(default)/documents`,mine=()=>`${root()}/users/${auth.uid}`,FS='https://firestore.googleapis.com/v1/';
+const store=(k,v)=>{if(v)S[k]=v;else delete S[k];try{v?localStorage.setItem(PRE+k,JSON.stringify(v)):localStorage.removeItem(PRE+k)}catch(e){warn()}};
+async function pull(){ const tk=await token(),q={from:[{collectionId:'items'}],orderBy:[{field:{fieldPath:'s'}}]};if(M.since)q.where={fieldFilter:{field:{fieldPath:'s'},op:'GREATER_THAN',value:{timestampValue:M.since}}};
+  const rows=await call(`${FS}${mine()}:runQuery`,{structuredQuery:q},tk);let ch=false;
+  for(const {document:d} of rows){ if(!d)continue;const k=d.name.split('/').pop(),t=+d.fields.t.integerValue,raw=d.fields.v.stringValue,v=raw?JSON.parse(raw):null,t0=M.t[k]||0;M.since=d.fields.s.timestampValue;if(t===t0)continue;
+    if(M.dirty[k]&&k.startsWith('d_')&&v&&S[k]){const [a,b]=t>t0?[S[k],v]:[v,S[k]];store(k,{...a,...b,log:{...a.log,...b.log}});M.t[k]=Math.max(t,t0)+1;ch=true} /* both devices logged that day: keep both */
+    else if(t>t0){store(k,v);M.t[k]=t;delete M.dirty[k];ch=true} }
+  keep(MK,M);if(ch){if(dlg.open||document.activeElement?.id==='note')stale=true;else render()} }
+async function pushAll(){ const K=Object.keys(M.dirty);for(let i=0;i<K.length;i+=200){const part=K.slice(i,i+200).map(k=>[k,M.t[k]]);
+    await call(`${FS}${root()}:commit`,{writes:part.map(([k,t])=>({update:{name:`${mine()}/items/${k}`,fields:{v:{stringValue:S[k]?JSON.stringify(S[k]):''},t:{integerValue:String(t)}}},updateTransforms:[{fieldPath:'s',setToServerValue:'REQUEST_TIME'}]}))},await token());
+    for(const [k,t] of part)if(M.t[k]===t)delete M.dirty[k];keep(MK,M)} }
+function sync(){ if(!hasAcc()||!auth)return Promise.resolve();if(going){again=true;return going}
+  return going=(async()=>{try{do{again=false;await pull();await pushAll()}while(again);M.at=Date.now();keep(MK,M);st2=''}catch(e){st2=e.code===403?'refused':e.code===429?'busy':'offline'}finally{going=null;const el=$('#acst');if(el)el.textContent=accText()}})() }
+const accText=()=>{const n=unsaved();return st2==='refused'?'The account refused this save. Your log is safe on this device.':n?`${n} change${n===1?'':'s'} waiting to be saved${st2?'. It will try again when you are online':''}.`:M.at?'Everything is saved. Last checked '+new Date(M.at).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})+'.':'Not saved yet.'};
+const why=e=>/INVALID_LOGIN|INVALID_PASSWORD|EMAIL_NOT_FOUND|INVALID_EMAIL/.test(e.message)?'That email or password is not right.':/TOO_MANY/.test(e.message)?'Too many attempts. Wait a few minutes and try again.':/DISABLED|OPERATION_NOT/.test(e.message)?'Sign-in is switched off for this account.':e.code===403?'This account is not allowed to open this log.':e.code?'Sign-in did not work ('+e.message.slice(0,60)+').':'You need to be online to sign in.';
+function vGate(){ return `<div class="gate"><div class="gm">${mountain(1)}</div><h1>The long climb</h1><p class="dim">This is a private log. Sign in to open it.</p><form id="gf"><label>Email<input id="g-e" type="email" autocomplete="username" autocapitalize="off" required value="${esc(read('climb-email','')||'')}"></label><label>Password<input id="g-p" type="password" autocomplete="current-password" required></label><p id="g-m" role="alert">${esc(gateMsg)}</p><button class="go">Sign in</button><button type="button" class="txt" id="g-f">Forgot password</button></form></div>` }
+app.addEventListener('submit',async e=>{ if(e.target.id!=='gf')return;e.preventDefault();const b=e.target.querySelector('.go'),m=$('#g-m'),email=$('#g-e').value.trim(),password=$('#g-p').value;b.disabled=true;b.textContent='Signing in';m.textContent='';
+  try{const j=await call(idUrl('signInWithPassword'),{email,password,returnSecureToken:true});auth={uid:j.localId,r:j.refreshToken};idt={v:j.idToken,exp:Date.now()+j.expiresIn*1e3};
+    if(M.uid!==auth.uid){M={uid:auth.uid,since:'',t:{},dirty:{}};for(const k in S)M.dirty[k]=1}
+    await pull();for(const k in M.dirty)M.t[k]??=Date.now();keep(MK,M);keep(AK,auth);keep('climb-email',email);gateMsg='';tab='today';cur=clampDay(today());render();scrollTo(0,0);await sync();toast(st2?'Signed in. Your log will save when it can.':'Signed in. Your log is saved.')}
+  catch(x){auth=idt=null;b.disabled=false;b.textContent='Sign in';if($('#g-m'))$('#g-m').textContent=why(x)} });
+app.addEventListener('click',async e=>{ if(e.target.id!=='g-f')return;const email=$('#g-e').value.trim(),m=$('#g-m');if(!email){m.textContent='Enter your email first.';return}
+  try{await call(idUrl('sendOobCode'),{requestType:'PASSWORD_RESET',email});m.textContent='If that email has an account, a reset link is on its way.'}catch(x){m.textContent=x.code?'That did not work. Check the email.':'You need to be online to do that.'} });
+async function signOut(){ await sync();if(unsaved())return toast('Not signed out. Some changes are not saved yet, so connect and try again.');
+  for(const k of Object.keys(S))store(k,null);keep(AK,null);keep(MK,null);auth=idt=null;M={since:'',t:{},dirty:{}};gateMsg='';tab='today';render();scrollTo(0,0) }
+addEventListener('online',()=>sync());setInterval(()=>{if(!document.hidden)sync()},12e4);
+document.addEventListener('visibilitychange',()=>{sync()});
 
 /* ---------- start ---------- */
 function start(hot){ if(hot?.tab){({tab,cur,setup}=hot);sub=hot.sub||'session';if(!setup.m)setup={sel:[],g:'',q:'',m:'gym'}};render();if(hot?.draft){draft=hot.draft;drawEdit();dlg.showModal()}else if(hot?.lg?.mode==='level'&&Q(hot.lg.id)){lg=hot.lg;drawLevel();dlg.showModal()} }
@@ -706,7 +755,7 @@ async function cloud(){ const slow=setTimeout(()=>{const l=$('#load');if(l)l.tex
     if(!up){up=true;remote={doc:k=>col.doc(k)};start(hot)}else if(ch&&!dlg.open&&document.activeElement?.id!=='note')render() },
    ()=>{clearTimeout(slow);if(!up){const l=$('#load');if(l)l.textContent='Your saved log could not be opened. Close this page and open it again.'}else toast('Lost connection to your saved log. Reopen the page.')}) }
 const h=window.claude?.hot;h?.snapshot?.(()=>{if(draft&&$('#ef'))readEdit();if(lg?.mode==='level'&&$('#vf')){lg.f=readF($('#v-best')||$('#vf'));if($('#v-min')){lg.m=readF($('#v-min'));lg.sets=$('#n-sets')?.value}}flushNote();return{tab,cur,sub,setup,draft,lg}});
-if(window.claude?.use)cloud();else{local();start()}
+if(window.claude?.use)cloud();else{local();start();sync()}
 }
 </script>
 <script>if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{})</script>
