@@ -25,6 +25,14 @@ Replace the old `index.html` in your repository with the new one. Quests on your
 Everything is in `index.html`: colours are at the top of the style block, and the
 exercise library is the `LIB` list, the weekly plan is the `PLAN` list. For a new year, change `YEAR`.
 
+## What is inside
+
+- Morning view before noon: a slider for each daily minimum. Today keeps the same sliders all day.
+- Gym or Home for each day's workout, in the same push, pull, legs and callisthenics order.
+- Yoga routines, shuffled each time, with pose figures drawn for this app.
+- A bookshelf with covers, notes and progress. Book search and covers are from Open Library.
+- Levels to 100. Level 100 needs all 365 days kept.
+
 ## Private account (Firebase)
 
 The site opens on a Google sign-in screen. The values in `CLOUD` in `index.html` are public identifiers, not secrets. Access is controlled by the rules in the Firebase console, which allow the owner's Google account only (`firestore.rules` is a copy without the address).
